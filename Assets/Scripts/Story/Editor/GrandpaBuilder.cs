@@ -6,8 +6,8 @@ using UnityEngine;
 
 /// <summary>
 /// Builds Grandpa Whiskers (the retiring farm owner) from the player mouse model:
-/// silver fur, a brown farmer's vest, a straw hat, white eyebrows and moustache, round
-/// glasses and a walking cane. Also renders his portrait sprite for the dialogue box and
+/// silver fur, a brown farmer's vest, a straw hat with a flower, a white walrus
+/// moustache and a walking cane. Also renders his portrait sprite for the dialogue box and
 /// the tutorial banner. Menu: Tools/Little Furmer/Build Grandpa.
 /// </summary>
 public static class GrandpaBuilder
@@ -34,18 +34,21 @@ public static class GrandpaBuilder
         body.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
         Material straw = MakeMat("Grandpa_Straw", null, new Color(0.93f, 0.77f, 0.47f));
         Material band = MakeMat("Grandpa_HatBand", null, new Color(0.72f, 0.24f, 0.16f));
-        Material white = MakeMat("Grandpa_Whiskers", null, new Color(0.98f, 0.97f, 0.94f));
+        Material white = MakeMat("Grandpa_Whiskers", null, new Color(0.80f, 0.80f, 0.84f));
         Material wood = MakeMat("Grandpa_Cane", null, new Color(0.47f, 0.29f, 0.15f));
-        Material frame = MakeMat("Grandpa_Glasses", null, new Color(0.24f, 0.15f, 0.09f));
-        Material lens = MakeMat("Grandpa_Lens", null, new Color(0.85f, 0.95f, 1f, 0.12f), true);
+        Material strawDark = MakeMat("Grandpa_StrawEdge", null, new Color(0.80f, 0.62f, 0.33f));
+        Material leaf = MakeMat("Grandpa_Leaf", null, new Color(0.42f, 0.68f, 0.22f));
+        Material petal = MakeMat("Grandpa_Petal", null, new Color(1f, 0.97f, 0.88f));
 
         // ---------- animator ----------
-        string ctrlPath = ArtDir + "/GrandpaMouse.controller";
-        AssetDatabase.DeleteAsset(ctrlPath);
-        var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+        string ctrlPath = ArtDir + "/GrandpaWhiskers.controller";
+        AssetDatabase.DeleteAsset(ArtDir + "/GrandpaMouse.controller");
+        var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ctrlPath);
+        if (ctrl == null) ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
         var sm = ctrl.layers[0].stateMachine;
+        foreach (var cs in sm.states.ToArray()) sm.RemoveState(cs.state);
         AddState(sm, "Idle", "Assets/Animations/AI Animations/Ch19_nonPBR@Breathing Idle.fbx", 1f, true);
-        AddState(sm, "Walk", "Assets/Animations/AI Animations/Ch19_nonPBR@Walking.fbx", 0.9f, false);
+        AddState(sm, "Walk", "Assets/Animations/AI Animations/Ch19_nonPBR@Walking.fbx", 0.78f, false);
         AddState(sm, "Happy", Fbx, 1f, false);
 
         // ---------- model ----------
@@ -54,7 +57,9 @@ public static class GrandpaBuilder
         var root = new GameObject("LF_Grandpa");
         var anim = root.AddComponent<Animator>();
         anim.avatar = avatar;
-        anim.runtimeAnimatorController = ctrl;
+        AssetDatabase.SaveAssets();
+        AssetDatabase.ImportAsset(ctrlPath, ImportAssetOptions.ForceUpdate);
+        anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ctrlPath);
         anim.applyRootMotion = false;
         anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
@@ -73,43 +78,61 @@ public static class GrandpaBuilder
         Vector3 hp = head.position;
         float headSpan = top - hp.y;              // head bone (base of skull) to the top of the ears
 
-        // Straw hat: sits between the ears, tilted back a little.
-        var hat = new GameObject("StrawHat").transform;
-        hat.SetParent(head, false);
-        hat.position = new Vector3(hp.x + h * 0.03f, hp.y + headSpan * 0.48f, hp.z - headSpan * 0.06f);
-        hat.rotation = Quaternion.Euler(-14f, 0f, 6f);
-        Prim(PrimitiveType.Cylinder, "Brim", hat, straw, Vector3.zero, new Vector3(h * 0.38f, h * 0.009f, h * 0.38f));
-        Prim(PrimitiveType.Cylinder, "Crown", hat, straw, new Vector3(0, h * 0.045f, 0), new Vector3(h * 0.2f, h * 0.045f, h * 0.2f));
-        Prim(PrimitiveType.Cylinder, "Band", hat, band, new Vector3(0, h * 0.02f, 0), new Vector3(h * 0.205f, h * 0.016f, h * 0.205f));
-        Prim(PrimitiveType.Sphere, "Top", hat, straw, new Vector3(0, h * 0.09f, 0), new Vector3(h * 0.2f, h * 0.035f, h * 0.2f));
-
-        // Face details, placed on landmarks found through the texture (eyes, nose) so they
-        // sit on the real face whatever the bone layout is. The model faces +Z.
+        // Landmarks found through the texture (eyes, nose) and the head-weighted vertices, so the
+        // accessories sit on the real face and skull whatever the bone layout is. Faces +Z.
         var smrs = inst.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-        Vector3 eyeA = Landmark(smrs, new Vector2(0.116f, 1f - 0.388f), 0.035f, hp);
-        Vector3 eyeB = Landmark(smrs, new Vector2(0.112f, 1f - 0.458f), 0.035f, hp);
+        Vector3 nose0 = Landmark(smrs, new Vector2(0.184f, 1f - 0.870f), 0.03f, hp);
+        BakeAll(smrs);
+        Vector3 eyeA = nose0, eyeB = nose0;
         Vector3 nose = Landmark(smrs, new Vector2(0.184f, 1f - 0.870f), 0.03f, hp);
         if (eyeA.x > eyeB.x) { var tmp = eyeA; eyeA = eyeB; eyeB = tmp; }
-        hat.position = new Vector3(nose.x, hat.position.y, hat.position.z);
-        landmarkLog = "eyes " + eyeA.ToString("F3") + " " + eyeB.ToString("F3") + " nose " + nose.ToString("F3") + " head " + hp.ToString("F3");
+        float cx = nose.x;
+        HeadStats(smrs, head, cx, h, out float skullTop, out float skullHalfWidth, out float skullBackZ);
+        landmarkLog = "eyes " + eyeA.ToString("F3") + " " + eyeB.ToString("F3") + " nose " + nose.ToString("F3")
+                    + " head " + hp.ToString("F3") + " skullTop " + skullTop.ToString("F3") + " halfW " + skullHalfWidth.ToString("F3") + " backZ " + skullBackZ.ToString("F3");
+
+        // Straw farmer's hat: a rounded crown that sits snugly on the skull between the ears,
+        // a wide brim with a rolled edge, a red band and a little flower.
+        float crownW = Mathf.Clamp(skullHalfWidth * 2f * 0.62f, h * 0.15f, h * 0.22f);
+        float brimW = crownW * 2.05f;
+        var hat = new GameObject("StrawHat").transform;
+        hat.SetParent(head, false);
+        float hatZ = Mathf.Lerp(skullBackZ, nose.z, 0.42f);
+        hat.position = new Vector3(cx, skullTop - h * 0.05f, hatZ);
+        hat.rotation = Quaternion.Euler(-12f, 0f, 4f);
+        Prim(PrimitiveType.Cylinder, "Brim", hat, straw, Vector3.zero, new Vector3(brimW, h * 0.006f, brimW));
+        Transform rimT = Prim(PrimitiveType.Cylinder, "BrimEdge", hat, strawDark, new Vector3(0, h * 0.004f, 0), new Vector3(brimW * 1.02f, brimW * 1.02f, brimW * 1.02f));
+        rimT.GetComponent<MeshFilter>().sharedMesh = RingMesh();
+        rimT.localScale = new Vector3(rimT.localScale.x, rimT.localScale.y * 0.45f, rimT.localScale.z);
+        Prim(PrimitiveType.Cylinder, "Crown", hat, straw, new Vector3(0, h * 0.03f, 0), new Vector3(crownW, h * 0.03f, crownW));
+        Prim(PrimitiveType.Sphere, "Dome", hat, straw, new Vector3(0, h * 0.06f, 0), new Vector3(crownW * 0.99f, h * 0.075f, crownW * 0.99f));
+        Prim(PrimitiveType.Cylinder, "Band", hat, band, new Vector3(0, h * 0.017f, 0), new Vector3(crownW * 1.03f, h * 0.011f, crownW * 1.03f));
+        Vector3 flowerAt = new Vector3(crownW * 0.47f, h * 0.02f, crownW * 0.16f);
+        Prim(PrimitiveType.Sphere, "Leaf", hat, leaf, flowerAt + new Vector3(0.004f, -h * 0.004f, -h * 0.018f), new Vector3(h * 0.012f, h * 0.012f, h * 0.03f), new Vector3(0, 20, 0));
+        foreach (int i in new[] { 0, 1, 2, 3, 4 })
+        {
+            float a = i * Mathf.PI * 2f / 5f;
+            Vector3 off = new Vector3(0f, Mathf.Sin(a), Mathf.Cos(a)) * h * 0.011f;
+            Prim(PrimitiveType.Sphere, "Petal" + i, hat, petal, flowerAt + off + new Vector3(h * 0.004f, 0, 0), new Vector3(h * 0.006f, h * 0.013f, h * 0.013f));
+        }
+        Prim(PrimitiveType.Sphere, "FlowerHeart", hat, band, flowerAt + new Vector3(h * 0.008f, 0, 0), new Vector3(h * 0.008f, h * 0.01f, h * 0.01f));
+
+        // The face may be skinned to a different bone than "Head": follow whichever bone moves it.
+        Transform faceBone = DominantBone(smrs, new Vector2(0.184f, 1f - 0.870f), 0.03f, head);
+        landmarkLog += " faceBone=" + faceBone.name;
         var face = new GameObject("Face").transform;
-        face.SetParent(head, false);
+        face.SetParent(faceBone, false);
         face.position = Vector3.zero;
         face.rotation = Quaternion.identity;
-        float eyeGap = Mathf.Abs(eyeB.x - eyeA.x);
-        float rim = Mathf.Clamp(eyeGap * 0.85f, h * 0.03f, h * 0.06f);
-        foreach (Vector3 e in new[] { eyeA, eyeB })
+        // Walrus moustache: three soft puffs a side sweeping out and down from under the nose.
+        Vector3 st = nose + new Vector3(0f, -h * 0.01f, h * 0.002f);
+        foreach (float sd in new[] { -1f, 1f })
         {
-            Vector3 c = e + new Vector3(0f, 0f, h * 0.012f);
-            Transform ring = Prim(PrimitiveType.Cylinder, e == eyeA ? "GlassL" : "GlassR", face, frame, c, new Vector3(rim, rim, rim), new Vector3(90, 0, 0));
-            ring.GetComponent<MeshFilter>().sharedMesh = RingMesh();
-            Prim(PrimitiveType.Cylinder, e == eyeA ? "LensL" : "LensR", face, lens, c, new Vector3(rim * 0.8f, h * 0.002f, rim * 0.8f), new Vector3(90, 0, 0));
+            string n = sd < 0 ? "L" : "R";
+            Prim(PrimitiveType.Sphere, "Stache" + n + "1", face, white, Puff(st, sd * h * 0.022f, 0f, h), new Vector3(h * 0.056f, h * 0.03f, h * 0.034f), new Vector3(0, -sd * 18f, -sd * 6f));
+            Prim(PrimitiveType.Sphere, "Stache" + n + "2", face, white, Puff(st, sd * h * 0.05f, -h * 0.007f, h), new Vector3(h * 0.05f, h * 0.026f, h * 0.03f), new Vector3(0, -sd * 35f, -sd * 18f));
+            Prim(PrimitiveType.Sphere, "Stache" + n + "3", face, white, Puff(st, sd * h * 0.075f, -h * 0.02f, h), new Vector3(h * 0.036f, h * 0.02f, h * 0.024f), new Vector3(0, -sd * 50f, -sd * 38f));
         }
-        Vector3 mid = (eyeA + eyeB) * 0.5f + new Vector3(0f, 0f, h * 0.014f);
-        Prim(PrimitiveType.Cube, "Bridge", face, frame, mid, new Vector3(Mathf.Max(0.001f, eyeGap - rim * 0.9f), h * 0.005f, h * 0.005f));
-        Vector3 st = nose + new Vector3(0f, -h * 0.018f, h * 0.008f);
-        Prim(PrimitiveType.Sphere, "StacheL", face, white, st + new Vector3(-h * 0.036f, 0f, 0f), new Vector3(h * 0.085f, h * 0.03f, h * 0.036f), new Vector3(0, 15, 18));
-        Prim(PrimitiveType.Sphere, "StacheR", face, white, st + new Vector3(h * 0.036f, 0f, 0f), new Vector3(h * 0.085f, h * 0.03f, h * 0.036f), new Vector3(0, -15, -18));
 
         // Walking cane in the right hand.
         var cane = new GameObject("Cane").transform;
@@ -119,6 +142,7 @@ public static class GrandpaBuilder
         Prim(PrimitiveType.Cylinder, "Stick", cane, wood, new Vector3(0, -h * 0.22f, h * 0.02f), new Vector3(h * 0.022f, h * 0.24f, h * 0.022f));
         Prim(PrimitiveType.Sphere, "Knob", cane, wood, new Vector3(0, h * 0.01f, h * 0.02f), new Vector3(h * 0.045f, h * 0.035f, h * 0.045f));
 
+        root.AddComponent<GrandpaActor>();
         root.transform.localScale = Vector3.one * 1.08f;
         PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         Object.DestroyImmediate(root);
@@ -136,6 +160,8 @@ public static class GrandpaBuilder
         if (a == null) { a = ScriptableObject.CreateInstance<StoryAssets>(); AssetDatabase.CreateAsset(a, p); }
         a.grandpa = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         a.portrait = AssetDatabase.LoadAssetAtPath<Sprite>(PortraitPath);
+        a.disc = ImportSprite(Dir + "/Resources/LF_Disc.png");
+        a.ring = ImportSprite(Dir + "/Resources/LF_Ring.png");
         AudioClip C(string path) => AssetDatabase.LoadAssetAtPath<AudioClip>(path);
         a.voiceBlip = C("Assets/Audios/Cozy/pluck_002.ogg");
         a.whoosh = C("Assets/SlimUI/Modern Menu 1/Audio/Clicks/SFX_Click_Whoosh.mp3");
@@ -206,6 +232,124 @@ public static class GrandpaBuilder
         return n > 0 ? sum / n : fallback;
     }
 
+    /// <summary>Top, half width and back of the skull (ears excluded) from the head-weighted vertices.</summary>
+    static void HeadStats(SkinnedMeshRenderer[] smrs, Transform head, float cx, float h, out float top, out float halfW, out float backZ)
+    {
+        top = float.MinValue; halfW = 0f; backZ = float.MaxValue;
+        var pts = new System.Collections.Generic.List<Vector3>();
+        foreach (var smr in smrs)
+        {
+            int hi = System.Array.IndexOf(smr.bones, head);
+            if (hi < 0) continue;
+            var baked = new Mesh();
+            smr.BakeMesh(baked, true);
+            var vs = baked.vertices;
+            var bw = smr.sharedMesh.boneWeights;
+            Matrix4x4 m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+            for (int i = 0; i < vs.Length && i < bw.Length; i++)
+            {
+                var w = bw[i];
+                float wh = (w.boneIndex0 == hi ? w.weight0 : 0) + (w.boneIndex1 == hi ? w.weight1 : 0) + (w.boneIndex2 == hi ? w.weight2 : 0) + (w.boneIndex3 == hi ? w.weight3 : 0);
+                if (wh > 0.6f) pts.Add(m.MultiplyPoint3x4(vs[i]));
+            }
+            Object.DestroyImmediate(baked);
+        }
+        if (pts.Count == 0) { top = head.position.y + h * 0.2f; halfW = h * 0.1f; backZ = head.position.z - h * 0.08f; return; }
+        // Skull top: highest point near the middle column (the ears stick out to the sides).
+        foreach (var p in pts) if (Mathf.Abs(p.x - cx) < h * 0.035f) { top = Mathf.Max(top, p.y); backZ = Mathf.Min(backZ, p.z); }
+        // Half width: widest point in a band just under the top, still between the ears.
+        float bandLo = top - h * 0.09f, bandHi = top - h * 0.03f;
+        var xs = pts.Where(p => p.y > bandLo && p.y < bandHi).Select(p => Mathf.Abs(p.x - cx)).OrderBy(x => x).ToList();
+        halfW = xs.Count > 0 ? xs[Mathf.Clamp((int)(xs.Count * 0.6f), 0, xs.Count - 1)] : h * 0.1f;
+    }
+
+    static Sprite ImportSprite(string path)
+    {
+        AssetDatabase.ImportAsset(path);
+        var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (ti == null) return null;
+        if (ti.textureType != TextureImporterType.Sprite || ti.mipmapEnabled || ti.maxTextureSize != 256)
+        {
+            ti.textureType = TextureImporterType.Sprite;
+            ti.alphaIsTransparency = true;
+            ti.mipmapEnabled = false;
+            ti.maxTextureSize = 256;
+            ti.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    static Transform DominantBone(SkinnedMeshRenderer[] smrs, Vector2 uv, float radius, Transform fallback)
+    {
+        var score = new System.Collections.Generic.Dictionary<Transform, float>();
+        foreach (var smr in smrs)
+        {
+            var uvs = smr.sharedMesh.uv; var bw = smr.sharedMesh.boneWeights; var bones = smr.bones;
+            for (int i = 0; i < uvs.Length && i < bw.Length; i++)
+            {
+                if ((uvs[i] - uv).sqrMagnitude >= radius * radius) continue;
+                var w = bw[i];
+                void Add(int bi, float wt) { if (wt <= 0f || bi < 0 || bi >= bones.Length || bones[bi] == null) return; score[bones[bi]] = (score.TryGetValue(bones[bi], out float v) ? v : 0f) + wt; }
+                Add(w.boneIndex0, w.weight0); Add(w.boneIndex1, w.weight1); Add(w.boneIndex2, w.weight2); Add(w.boneIndex3, w.weight3);
+            }
+        }
+        if (score.Count == 0) return fallback;
+        landmarkLog += " weights[" + string.Join(",", score.OrderByDescending(k => k.Value).Take(3).Select(k => k.Key.name + ":" + k.Value.ToString("0.0"))) + "]";
+        return score.OrderByDescending(k => k.Value).First().Key;
+    }
+
+    static System.Collections.Generic.List<Vector3> bakedPts = new System.Collections.Generic.List<Vector3>();
+    static System.Collections.Generic.List<Vector2> bakedUv = new System.Collections.Generic.List<Vector2>();
+
+    static void BakeAll(SkinnedMeshRenderer[] smrs)
+    {
+        bakedPts.Clear(); bakedUv.Clear();
+        foreach (var smr in smrs)
+        {
+            var baked = new Mesh();
+            smr.BakeMesh(baked, true);
+            Matrix4x4 m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+            var vs = baked.vertices; var uvs = baked.uv;
+            for (int i = 0; i < vs.Length; i++) { bakedPts.Add(m.MultiplyPoint3x4(vs[i])); bakedUv.Add(i < uvs.Length ? uvs[i] : Vector2.zero); }
+            Object.DestroyImmediate(baked);
+        }
+    }
+
+    /// <summary>Front-most surface z near (x, y).</summary>
+    static float FrontZ(float x, float y, float r)
+    {
+        float z = float.MinValue;
+        for (int i = 0; i < bakedPts.Count; i++)
+        {
+            var p = bakedPts[i];
+            if (Mathf.Abs(p.x - x) < r && Mathf.Abs(p.y - y) < r && p.z > z) z = p.z;
+        }
+        return z == float.MinValue ? 0f : z;
+    }
+
+    static Vector3 Puff(Vector3 st, float dx, float dy, float h)
+    {
+        float x = st.x + dx, y = st.y + dy;
+        return new Vector3(x, y, FrontZ(x, y, h * 0.012f) + h * 0.004f);
+    }
+
+    /// <summary>Centres of the two eyes: the eye texture island (mirrored UVs) split by side.</summary>
+    static void EyeCenters(float cx, float noseY, out Vector3 left, out Vector3 right)
+    {
+        Vector3 sl = Vector3.zero, sr = Vector3.zero; int nl = 0, nr = 0;
+        for (int i = 0; i < bakedPts.Count; i++)
+        {
+            Vector2 uv = bakedUv[i];
+            if (uv.x < 0.0f || uv.x > 0.19f || uv.y < 0.51f || uv.y > 0.68f) continue;
+            var p = bakedPts[i];
+            if (p.y < noseY - 0.05f) continue;
+            if (p.x < cx) { sl += p; nl++; } else { sr += p; nr++; }
+        }
+        left = nl > 0 ? sl / nl : new Vector3(cx - 0.08f, noseY + 0.05f, 0f);
+        right = nr > 0 ? sr / nr : new Vector3(cx + 0.08f, noseY + 0.05f, 0f);
+        landmarkLog += " eyeVerts=" + nl + "/" + nr;
+    }
+
     static void AddState(AnimatorStateMachine sm, string name, string fbx, float speed, bool isDefault)
     {
         var clip = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
@@ -213,6 +357,7 @@ public static class GrandpaBuilder
         st.motion = clip;
         st.speed = speed;
         if (isDefault) sm.defaultState = st;
+        EditorUtility.SetDirty(sm);
     }
 
     static Material MakeMat(string name, Material from, Color c, bool transparent = false)
@@ -260,43 +405,79 @@ public static class GrandpaBuilder
         return go.transform;
     }
 
-    /// <summary>Renders a head-and-shoulders portrait with a transparent background.</summary>
+    /// <summary>Renders the head portrait (transparent background) used by the dialogue box and tutorial.</summary>
     [MenuItem("Tools/Little Furmer/Render Grandpa Portrait")]
     public static string RenderPortrait()
     {
+        var tex = RenderShot(180f - 14f, true, 1.0f, 512, "Assets/Animations/AI Animations/Ch19_nonPBR@Breathing Idle.fbx", 0.6f, true);
+        File.WriteAllBytes(PortraitPath, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(PortraitPath);
+        var pti = (TextureImporter)AssetImporter.GetAtPath(PortraitPath);
+        pti.textureType = TextureImporterType.Sprite;
+        pti.alphaIsTransparency = true;
+        pti.mipmapEnabled = false;
+        pti.maxTextureSize = 512;
+        pti.SaveAndReimport();
+        return "portrait ok";
+    }
+
+    /// <summary>Debug views: front, three-quarter and side, full body and head, in one strip.</summary>
+    public static string RenderPreview(string outPath)
+    {
+        string idle = "Assets/Animations/AI Animations/Ch19_nonPBR@Breathing Idle.fbx";
+        var shots = new[]
+        {
+            RenderShot(180f, false, 1f, 400, idle, 0.6f, false),
+            RenderShot(180f - 35f, false, 1f, 400, idle, 0.6f, false),
+            RenderShot(90f, false, 1f, 400, idle, 0.6f, false),
+            RenderShot(180f - 20f, true, 1f, 400, idle, 0.6f, false),
+            RenderShot(90f, true, 1f, 400, idle, 0.6f, false),
+        };
+        var strip = new Texture2D(400 * shots.Length, 400, TextureFormat.RGBA32, false);
+        for (int i = 0; i < shots.Length; i++) { strip.SetPixels(i * 400, 0, 400, 400, shots[i].GetPixels()); Object.DestroyImmediate(shots[i]); }
+        strip.Apply();
+        File.WriteAllBytes(outPath, strip.EncodeToPNG());
+        Object.DestroyImmediate(strip);
+        return "preview " + outPath;
+    }
+
+    static Texture2D RenderShot(float yaw, bool headOnly, float zoom, int size, string clipFbx, float time, bool transparent)
+    {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-        var go = (GameObject)Object.Instantiate(prefab, new Vector3(0, -400, 0), Quaternion.Euler(0, 180f - 18f, 0));
+        var go = (GameObject)Object.Instantiate(prefab, new Vector3(0, -400, 0), Quaternion.Euler(0, yaw, 0));
         const int layer = 31;
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
-        var clip = AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
+        var clip = AssetDatabase.LoadAllAssetsAtPath(clipFbx).OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
         var an = go.GetComponent<Animator>();
         an.Rebind();
-        clip.SampleAnimation(go, 0.4f);
+        clip.SampleAnimation(go, time);
+        var actor = go.GetComponent<GrandpaActor>();
+        if (actor != null) actor.PlaceFaceNow();
 
         Transform head = go.GetComponentsInChildren<Transform>().First(t => t.name == "mixamorig:Head");
         Bounds b = new Bounds(go.transform.position, Vector3.zero);
         foreach (var r in go.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
         float h = b.size.y;
-        Vector3 focus = head.position + Vector3.up * h * 0.1f;
+        Vector3 focus = headOnly ? head.position + Vector3.up * h * 0.15f : b.center;
+        float dist = (headOnly ? h * 1.3f : h * 2.9f) / zoom;
 
-        var camGo = new GameObject("PortraitCam");
+        var camGo = new GameObject("ShotCam");
         var cam = camGo.AddComponent<Camera>();
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0, 0, 0, 0);
+        cam.backgroundColor = transparent ? new Color(0, 0, 0, 0) : new Color(0.55f, 0.75f, 0.45f, 1f);
         cam.cullingMask = 1 << layer;
         cam.fieldOfView = 22f;
         cam.nearClipPlane = 0.05f;
-        cam.transform.position = focus + new Vector3(0, h * 0.04f, -h * 1.2f);
+        cam.transform.position = focus + new Vector3(0, h * 0.03f, -dist);
         cam.transform.LookAt(focus);
 
-        var lightGo = new GameObject("PortraitKey");
+        var lightGo = new GameObject("ShotKey");
         var key = lightGo.AddComponent<Light>();
-        key.type = LightType.Directional; key.intensity = 1.05f; key.color = new Color(1f, 0.95f, 0.85f);
+        key.type = LightType.Directional; key.intensity = 1.0f; key.color = new Color(1f, 0.96f, 0.88f);
         key.cullingMask = 1 << layer;
-        lightGo.transform.rotation = Quaternion.Euler(30f, 25f, 0f);
-        var ambient = RenderSettings.ambientLight;
+        lightGo.transform.rotation = Quaternion.Euler(32f, 28f, 0f);
 
-        const int size = 512;
         var rt = RenderTexture.GetTemporary(size, size, 24, RenderTextureFormat.ARGB32);
         rt.antiAliasing = 8;
         cam.targetTexture = rt;
@@ -312,16 +493,6 @@ public static class GrandpaBuilder
         Object.DestroyImmediate(camGo);
         Object.DestroyImmediate(lightGo);
         Object.DestroyImmediate(go);
-
-        File.WriteAllBytes(PortraitPath, tex.EncodeToPNG());
-        Object.DestroyImmediate(tex);
-        AssetDatabase.ImportAsset(PortraitPath);
-        var pti = (TextureImporter)AssetImporter.GetAtPath(PortraitPath);
-        pti.textureType = TextureImporterType.Sprite;
-        pti.alphaIsTransparency = true;
-        pti.mipmapEnabled = false;
-        pti.maxTextureSize = 512;
-        pti.SaveAndReimport();
-        return "portrait ok";
+        return tex;
     }
 }

@@ -50,6 +50,7 @@ public class TutorialManager : MonoBehaviour
 
     // Grandpa Whiskers "speaks" every tutorial line: his portrait sits on the banner.
     private RectTransform grandpaIcon;
+    private RectTransform grandpaFace;
     private bool bannerHidden;
 
     private void Awake()
@@ -131,7 +132,7 @@ public class TutorialManager : MonoBehaviour
         yield return new WaitForSeconds(0.15f);
 
         // Grandpa's intro cutscene plays first on a new farm.
-        while (StoryDirector.HoldTutorial) yield return null;
+        while (StoryDirector.HoldTutorial || StoryDirector.IsPlaying) yield return null;
 
         isInitialized = true;
         collectedCount = 0;
@@ -323,6 +324,10 @@ public class TutorialManager : MonoBehaviour
                 TransitionToStep(TutorialStep.Upgrade, upgradeTarget, "SPEND CASH ON UPGRADES: A BIGGER BACKPACK\nAND BIGGER STOCKS MEAN MORE MONEY PER TRIP!");
             }
             else CompleteTutorial(false, false);
+        }
+        else if (currentLevelIndex == FreeFarmManager.LevelIndex && FreeFarmManager.IsActive)
+        {
+            StartCoroutine(FreeFarmTutorialRoutine());
         }
         else
         {
@@ -537,6 +542,8 @@ public class TutorialManager : MonoBehaviour
     private IEnumerator CompleteTutorialRoutine(bool playFx, bool showCompletionMessage)
     {
         currentStep = TutorialStep.Completed;
+        HideUiPointer();
+        SetBannerTop(false);
         isInitialized = false;
 
         if (arrowCoroutine != null) StopCoroutine(arrowCoroutine);
@@ -557,7 +564,9 @@ public class TutorialManager : MonoBehaviour
 
         if (showCompletionMessage)
         {
-            SetInstructionText("YOU'VE GOT IT! FINISH THE OBJECTIVES\nON THE RIGHT TO COMPLETE THE LEVEL.");
+            SetInstructionText(currentLevelIndex == FreeFarmManager.LevelIndex
+                ? "THE FARM IS ALL YOURS NOW. MAKE IT GROW\nAND KEEP EVERY CUSTOMER SMILING!"
+                : "YOU'VE GOT IT! FINISH THE OBJECTIVES\nON THE RIGHT TO COMPLETE THE LEVEL.");
             yield return new WaitForSeconds(2.8f);
         }
 
@@ -578,6 +587,8 @@ public class TutorialManager : MonoBehaviour
     public void HideForLevelComplete()
     {
         StopAllCoroutines();
+        HideUiPointer();
+        SetBannerTop(false);
         arrowCoroutine = null;
         currentStep = TutorialStep.None;
         isInitialized = false;
@@ -594,6 +605,238 @@ public class TutorialManager : MonoBehaviour
             instructionTextObject.transform.localScale = originalTextScale;
             instructionTextObject.SetActive(false);
         }
+    }
+
+    // ======================= Level 4 (Free Farm) tutorial =======================
+
+    private RectTransform uiPointer;
+    private Coroutine uiPointerRoutine;
+    private bool bannerAtTop;
+    private Vector2 bannerHomeAnchorMin, bannerHomeAnchorMax, bannerHomePivot, bannerHomePos;
+
+    private static BuildController.Mode BuildMode => BuildController.Instance != null ? BuildController.Instance.CurrentMode : BuildController.Mode.Off;
+
+    /// <summary>
+    /// Grandpa walks the player through the Free Farm once: the build shop, picking and placing,
+    /// editing and selling, closing the shop, buying land, and keeping customers happy.
+    /// Every step waits for the player to actually do it (or times out on the "look" steps).
+    /// </summary>
+    private IEnumerator FreeFarmTutorialRoutine()
+    {
+        currentStep = TutorialStep.Welcome;
+        string farm = FreeFarmManager.DisplayName;
+        if (arrowPointer != null) arrowPointer.gameObject.SetActive(false);
+
+        // 1. Open the build shop.
+        if (BuildMode == BuildController.Mode.Off)
+        {
+            SetInstructionText("WELCOME TO " + farm + "! THIS LAND IS YOURS TO SHAPE.\nTAP <color=#7EC300>BUILD</color> TO OPEN THE BUILD SHOP.");
+            PointAtUi("BuildButton", true);
+            while (BuildMode == BuildController.Mode.Off) yield return null;
+        }
+
+        // 2. Pick something from the tray.
+        SetBannerTop(true);
+        SetInstructionText("EVERYTHING IS SORTED IN TABS: CROPS, STOCKS, SHOPS,\nHELPERS, UPGRADES, PERKS... TAP AN ITEM TO PICK IT.");
+        PointAtUi("BuildTray/Tab_CROPS", true);
+        float t = 0f;
+        while (BuildMode != BuildController.Mode.Place && BuildMode != BuildController.Mode.Off) { t += Time.unscaledDeltaTime; yield return null; }
+        if (BuildMode == BuildController.Mode.Off) { yield return FreeFarmTutorialTail(); yield break; }
+
+        // 3. Place it.
+        int placedBefore = PlacedCount();
+        SetInstructionText("DRAG TO MOVE IT: <color=#7EC300>GREEN</color> FITS, <color=#E0533A>RED</color> IS BLOCKED.\nTURN ROTATES IT, THEN PRESS BUILD.");
+        PointAtUi("BuildActions/Confirm", true);
+        while (PlacedCount() <= placedBefore && BuildMode != BuildController.Mode.Off)
+        {
+            // They went back to the tray: point there again until they pick something.
+            if (BuildMode == BuildController.Mode.Browse) PointAtUi("BuildTray/Tab_CROPS", true);
+            else if (BuildMode == BuildController.Mode.Place) PointAtUi("BuildActions/Confirm", true);
+            yield return null;
+        }
+        if (PlacedCount() > placedBefore) PlayTutorialFx();
+
+        // 4. Edit and sell.
+        if (BuildMode != BuildController.Mode.Off)
+        {
+            HideUiPointer();
+            SetInstructionText("NICE ONE! TAP ANYTHING YOU BUILT TO <color=#4FA3E0>MOVE</color> IT,\nOR <color=#E0533A>REMOVE</color> IT AND GET SOME CASH BACK.");
+            t = 0f;
+            while (t < 7f && BuildMode != BuildController.Mode.Selected && BuildMode != BuildController.Mode.Off) { t += Time.unscaledDeltaTime; yield return null; }
+            if (BuildMode == BuildController.Mode.Selected)
+            {
+                t = 0f;
+                while (t < 6f && BuildMode == BuildController.Mode.Selected) { t += Time.unscaledDeltaTime; yield return null; }
+            }
+        }
+
+        // 5. Close the shop.
+        if (BuildMode != BuildController.Mode.Off)
+        {
+            SetInstructionText("ALL DONE FOR NOW? CLOSE THE SHOP\nAND GO BACK TO FARMING.");
+            while (BuildMode != BuildController.Mode.Off)
+            {
+                PointAtUi(BuildMode == BuildController.Mode.Browse ? "BuildTray/Done" : "BuildActions/Cancel", true);
+                yield return null;
+            }
+        }
+
+        yield return FreeFarmTutorialTail();
+    }
+
+    private IEnumerator FreeFarmTutorialTail()
+    {
+        HideUiPointer();
+        SetBannerTop(false);
+        yield return new WaitForSeconds(0.4f);
+
+        // 6. Buy land.
+        LandPad pad = NearestLandPad();
+        if (pad != null)
+        {
+            bool bought = false;
+            System.Action<int> onBought = _ => bought = true;
+            if (FreeFarmManager.Instance != null) FreeFarmManager.Instance.LandBought += onBought;
+            TransitionToStep(TutorialStep.Welcome, pad.transform, "NEED MORE ROOM? STAND ON A <color=#FFC93C>BUY LAND</color> PAD\nAND YOUR FARM GROWS INTO THE NEW FIELD.");
+            float t = 0f;
+            while (!bought && t < 14f) { t += Time.deltaTime; yield return null; }
+            if (FreeFarmManager.Instance != null) FreeFarmManager.Instance.LandBought -= onBought;
+            if (bought) PlayTutorialFx();
+            if (arrowCoroutine != null) StopCoroutine(arrowCoroutine);
+            if (arrowPointer != null) { arrowPointer.DOKill(); arrowPointer.gameObject.SetActive(false); }
+        }
+
+        // 7. Happy customers.
+        currentStep = TutorialStep.Welcome;
+        SetInstructionText("HAPPY CUSTOMERS PAY MORE AND COME MORE OFTEN.\nSERVE THEM FAST AND WATCH THE <color=#FFC93C>HAPPINESS</color> METER!");
+        PointAtUi("HappinessPanel", false);
+        yield return new WaitForSeconds(6f);
+        SetInstructionText("WAITING TOO LONG MAKES THEM GRUMPY. GRUMPY\nCUSTOMERS PAY LESS. <color=#FFC93C>PERKS</color> IN THE SHOP CHEER THEM UP!");
+        yield return new WaitForSeconds(6f);
+        HideUiPointer();
+        CompleteTutorial(true, true);
+    }
+
+    private static int PlacedCount()
+    {
+        int n = 0;
+        if (FreeFarmManager.Instance != null) foreach (var _ in FreeFarmManager.Instance.PlacedObjects) n++;
+        return n;
+    }
+
+    private LandPad NearestLandPad()
+    {
+        LandPad best = null; float bd = float.MaxValue;
+        Vector3 from = playerTransform != null ? playerTransform.position : Vector3.zero;
+        foreach (LandPad p in FindObjectsOfType<LandPad>())
+        {
+            if (!p.gameObject.activeInHierarchy) continue;
+            float d = (p.transform.position - from).sqrMagnitude;
+            if (d < bd) { bd = d; best = p; }
+        }
+        return best;
+    }
+
+    private void PlayTutorialFx()
+    {
+        if (SoundManager.Instance != null && SoundManager.Instance.levelUpClip != null) SoundManager.Instance.PlaySFX(SoundManager.Instance.levelUpClip, 0.6f);
+    }
+
+    /// <summary>Moves the banner to the top of the screen while the build shop covers the bottom.</summary>
+    private void SetBannerTop(bool top)
+    {
+        if (instructionTextObject == null || bannerAtTop == top) return;
+        RectTransform b = instructionTextObject.GetComponent<RectTransform>();
+        if (b == null) return;
+        if (top)
+        {
+            bannerHomeAnchorMin = b.anchorMin; bannerHomeAnchorMax = b.anchorMax; bannerHomePivot = b.pivot; bannerHomePos = b.anchoredPosition;
+            b.anchorMin = b.anchorMax = new Vector2(0.5f, 1f);
+            b.pivot = new Vector2(0.5f, 1f);
+            b.anchoredPosition = new Vector2(40f, -185f);
+        }
+        else
+        {
+            b.anchorMin = bannerHomeAnchorMin; b.anchorMax = bannerHomeAnchorMax; b.pivot = bannerHomePivot; b.anchoredPosition = bannerHomePos;
+        }
+        bannerAtTop = top;
+    }
+
+    private string pointerTarget;
+
+    /// <summary>A bouncing arrow that points at a HUD element, found by its path under the HUD canvas.</summary>
+    private void PointAtUi(string path, bool fromAbove)
+    {
+        if (pointerTarget == path && uiPointer != null && uiPointer.gameObject.activeSelf) return;
+        RectTransform canvas = UiManager.Instance != null ? (RectTransform)UiManager.Instance.transform : null;
+        if (canvas == null) return;
+        Transform target = canvas.Find(path);
+        if (target == null)
+        {
+            // Not a direct path: look for the last name anywhere under its first part.
+            string[] parts = path.Split('/');
+            Transform scope = parts.Length > 1 ? canvas.Find(parts[0]) : canvas;
+            if (scope != null)
+                foreach (Transform t in scope.GetComponentsInChildren<Transform>(true))
+                    if (t.name == parts[parts.Length - 1]) { target = t; break; }
+        }
+        if (target == null) { HideUiPointer(); return; }
+        pointerTarget = path;
+        if (uiPointer == null)
+        {
+            UiSkin skin = UiSkin.Get();
+            var go = new GameObject("TutorialPointer", typeof(RectTransform));
+            go.layer = 5;
+            uiPointer = (RectTransform)go.transform;
+            uiPointer.SetParent(canvas, false);
+            uiPointer.sizeDelta = new Vector2(96f, 96f);
+            var img = go.AddComponent<UnityEngine.UI.Image>();
+            img.sprite = skin != null ? skin.iconPlay : null;
+            img.color = new Color32(255, 201, 60, 255);
+            img.raycastTarget = false;
+            img.preserveAspect = true;
+            var sh = go.AddComponent<UnityEngine.UI.Shadow>();
+            sh.effectColor = new Color(0.23f, 0.13f, 0.07f, 0.8f);
+            sh.effectDistance = new Vector2(3f, -4f);
+        }
+        uiPointer.gameObject.SetActive(true);
+        uiPointer.SetAsLastSibling();
+        if (uiPointerRoutine != null) StopCoroutine(uiPointerRoutine);
+        uiPointerRoutine = StartCoroutine(UiPointerRoutine((RectTransform)target, fromAbove));
+    }
+
+    private IEnumerator UiPointerRoutine(RectTransform target, bool fromAbove)
+    {
+        uiPointer.localScale = Vector3.zero;
+        uiPointer.DOKill();
+        uiPointer.DOScale(1f, 0.3f).SetEase(Ease.OutBack).SetUpdate(true);
+        uiPointer.localRotation = Quaternion.Euler(0f, 0f, fromAbove ? -90f : 180f);
+        RectTransform canvas = (RectTransform)uiPointer.parent;
+        Camera uiCam = null;
+        Canvas c = canvas.GetComponent<Canvas>();
+        if (c != null && c.renderMode != RenderMode.ScreenSpaceOverlay) uiCam = c.worldCamera;
+        while (target != null && uiPointer != null)
+        {
+            if (!target.gameObject.activeInHierarchy) { uiPointer.gameObject.SetActive(false); yield return null; continue; }
+            uiPointer.gameObject.SetActive(true);
+            Vector3[] corners = new Vector3[4];
+            target.GetWorldCorners(corners);
+            Vector3 anchorWorld = fromAbove ? (corners[1] + corners[2]) * 0.5f : (corners[0] + corners[1]) * 0.5f;
+            Vector2 screen = RectTransformUtility.WorldToScreenPoint(uiCam, anchorWorld);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, screen, uiCam, out Vector2 local);
+            float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)) * 22f;
+            Vector2 off = fromAbove ? new Vector2(0f, 60f + bob) : new Vector2(-60f - bob, 0f);
+            uiPointer.anchorMin = uiPointer.anchorMax = new Vector2(0.5f, 0.5f);
+            uiPointer.anchoredPosition = local + off;
+            yield return null;
+        }
+    }
+
+    private void HideUiPointer()
+    {
+        pointerTarget = null;
+        if (uiPointerRoutine != null) { StopCoroutine(uiPointerRoutine); uiPointerRoutine = null; }
+        if (uiPointer != null) { uiPointer.DOKill(); uiPointer.gameObject.SetActive(false); }
     }
 
     /// <summary>NEW GAME reloads Level 1 (maybe while it was already loaded): start its tutorial over.</summary>
@@ -623,49 +866,32 @@ public class TutorialManager : MonoBehaviour
         RectTransform banner = instructionTextObject.GetComponent<RectTransform>();
         if (banner == null) return;
 
-        UiSkin skin = UiSkin.Get();
-        float h = Mathf.Max(banner.rect.height, 120f);
-        float size = h * 1.25f;
-        GameObject frame = new GameObject("GrandpaIcon", typeof(RectTransform));
-        frame.layer = 5;
-        grandpaIcon = (RectTransform)frame.transform;
-        grandpaIcon.SetParent(banner, false);
+        // Grandpa's round badge sits on the banner's left end; the text makes room for it.
+        float size = 176f;
+        grandpaIcon = StoryUi.Medallion(banner, size, out grandpaFace);
+        grandpaIcon.name = "GrandpaIcon";
         grandpaIcon.anchorMin = grandpaIcon.anchorMax = new Vector2(0f, 0.5f);
         grandpaIcon.pivot = new Vector2(0.5f, 0.5f);
-        grandpaIcon.sizeDelta = new Vector2(size, size);
-        grandpaIcon.anchoredPosition = new Vector2(-size * 0.36f, size * 0.1f);
-        // The banner sizes itself around its text: keep the portrait out of that layout.
-        frame.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
-        UnityEngine.UI.Image bg = frame.AddComponent<UnityEngine.UI.Image>();
-        bg.raycastTarget = false;
-        if (skin != null && skin.buttonYellowSquare != null)
-        {
-            bg.sprite = skin.buttonYellowSquare;
-            bg.type = UnityEngine.UI.Image.Type.Sliced;
-            bg.pixelsPerUnitMultiplier = 1.5f;
-        }
-        GameObject face = new GameObject("Portrait", typeof(RectTransform));
-        face.layer = 5;
-        RectTransform frt = (RectTransform)face.transform;
-        frt.SetParent(grandpaIcon, false);
-        frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one;
-        frt.offsetMin = new Vector2(size * 0.04f, size * 0.07f);
-        frt.offsetMax = new Vector2(-size * 0.04f, -size * 0.015f);
-        UnityEngine.UI.Image img = face.AddComponent<UnityEngine.UI.Image>();
-        img.sprite = story.portrait;
-        img.preserveAspect = true;
-        img.raycastTarget = false;
+        grandpaIcon.anchoredPosition = new Vector2(18f, 10f);
+        grandpaIcon.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
         grandpaIcon.SetAsLastSibling();
+        var layout = banner.GetComponent<UnityEngine.UI.HorizontalOrVerticalLayoutGroup>();
+        if (layout != null) layout.padding.left = Mathf.Max(layout.padding.left, Mathf.RoundToInt(size * 0.5f + 34f));
     }
 
     private void GrandpaTalks()
     {
         if (grandpaIcon == null) return;
         grandpaIcon.DOKill(true);
-        grandpaIcon.localRotation = Quaternion.identity;
         grandpaIcon.localScale = Vector3.one;
-        grandpaIcon.DOPunchRotation(new Vector3(0f, 0f, 10f), 0.6f, 6, 0.5f).SetDelay(0.2f);
-        grandpaIcon.DOPunchScale(new Vector3(0.08f, 0.14f, 0f), 0.45f, 5, 0.6f).SetDelay(0.2f);
+        grandpaIcon.DOPunchScale(Vector3.one * 0.1f, 0.4f, 4, 0.6f).SetDelay(0.15f);
+        if (grandpaFace != null)
+        {
+            grandpaFace.DOKill(true);
+            Vector2 home = grandpaFace.anchoredPosition;
+            grandpaFace.DOAnchorPosY(home.y + 6f, 0.12f).SetLoops(6, LoopType.Yoyo).SetEase(Ease.InOutSine).SetDelay(0.15f)
+                .OnComplete(() => grandpaFace.anchoredPosition = home);
+        }
         StoryAssets story = StoryAssets.Get();
         if (story != null && story.voiceBlip != null && SoundManager.Instance != null)
             SoundManager.Instance.PlaySFX(story.voiceBlip, 0.4f);

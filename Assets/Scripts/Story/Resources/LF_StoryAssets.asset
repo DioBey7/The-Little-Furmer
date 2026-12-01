@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   grandpa: {fileID: 7104677226654344983, guid: f6673121ed8024e4e9ddcafcd706b325, type: 3}
   portrait: {fileID: 21300000, guid: 1e117e74febbcd04ca2810ae2f6c5587, type: 3}
+  disc: {fileID: 21300000, guid: 0aaf134c12f922a4cba2413f5db79c35, type: 3}
+  ring: {fileID: 21300000, guid: 871368e3ad7d98a488da20b3ddcd1737, type: 3}
   voiceBlip: {fileID: 8300000, guid: 495fe74373f7b97439a8c2a0a69d1219, type: 3}
   whoosh: {fileID: 8300000, guid: c12d40421acc84a4b90823d6080bbad1, type: 3}
   pop: {fileID: 8300000, guid: 141c088cd9e8c0446883f6d081486d4e, type: 3}

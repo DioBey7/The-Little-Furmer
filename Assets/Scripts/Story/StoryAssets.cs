@@ -6,6 +6,8 @@ public class StoryAssets : ScriptableObject
 {
     public GameObject grandpa;
     public Sprite portrait;
+    public Sprite disc;   // round mask / plate for the portrait medallion
+    public Sprite ring;   // its border
 
     [Header("Sounds")]
     public AudioClip voiceBlip;     // typewriter "talking" blip, pitched at random

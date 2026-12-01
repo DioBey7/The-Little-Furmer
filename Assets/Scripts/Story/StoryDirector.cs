@@ -197,7 +197,7 @@ public class StoryDirector : MonoBehaviour
             "But a farm is a big job. First I'll <color=#C9821B>teach</color> you everything I know... and then I'll <color=#C9821B>test</color> you.",
             "Pass all my tests and the farm is yours. Ready? Let's get growing!",
         };
-        Mood[] moods = { Mood.Wave, Mood.Sigh, Mood.Happy, Mood.Nod, Mood.Happy };
+        Mood[] moods = { Mood.Wave, Mood.Sigh, Mood.Happy, Mood.Nod, Mood.Chuckle };
 
         for (int i = 0; i < lines.Length && !stage.Skipped; i++)
         {
@@ -227,7 +227,7 @@ public class StoryDirector : MonoBehaviour
             "From today, the farm's future, and every customer's happy smile, are in <color=#C9821B>your paws</color>.",
             "Every great farm needs a great name. What will you call yours?",
         };
-        Mood[] moods = { Mood.Happy, Mood.Nod, Mood.Wave, Mood.Nod };
+        Mood[] moods = { Mood.Happy, Mood.Nod, Mood.Chuckle, Mood.Nod };
         for (int i = 0; i < lines.Length; i++)
         {
             stage.Act(moods[i]);
@@ -244,21 +244,21 @@ public class StoryDirector : MonoBehaviour
         stage.Dialogue.Hide();
         yield return stage.WelcomeCard(chosen);
 
-        // Fade out, open the Free Farm behind the curtain, fade back in.
+        // Close the curtain, open the Free Farm behind it, then open it again.
         yield return stage.FadeCurtain(1f, 0.45f);
         stage.ClearWelcomeCard();
         stage.RemoveGrandpa();
         stage.RestoreWorld();
         continueAction?.Invoke();
         yield return new WaitForSecondsRealtime(0.5f);
-        yield return stage.End(curtainOpen: true);
+        yield return stage.End();
         stage = null;
         playing = false;
     }
 
     public void RequestSkip() { skipRequested = true; if (stage != null) stage.Skip(); }
 
-    public enum Mood { Wave, Sigh, Happy, Nod }
+    public enum Mood { Wave, Sigh, Happy, Nod, Chuckle }
 
     // ======================= stage: camera, actors, UI =======================
 
@@ -294,6 +294,8 @@ public class StoryDirector : MonoBehaviour
         private Animator grandpaAnim;
         private Vector3 grandpaSpot;
         private Vector3 facing;     // from the player towards Grandpa
+        private Vector3 shotRight;  // the camera's right in the shot (Grandpa walks in from there)
+        private GrandpaActor actor;
         private float hudAlpha = 1f;
 
         public CutsceneStage(MonoBehaviour host, StoryAssets assets, UiSkin skin, MenuManager menu, bool allowSkip)
@@ -307,40 +309,46 @@ public class StoryDirector : MonoBehaviour
         {
             BuildCanvas();
             SetPlayerControl(false);
-            HideHud(true);
             if (TutorialManager.Instance != null) TutorialManager.Instance.SetBannerHidden(true);
 
-            Play(assets.whoosh, 0.7f);
-            barTop.DOAnchorPosY(0f, 0.5f).SetEase(Ease.OutCubic).SetUpdate(true);
-            barBottom.DOAnchorPosY(0f, 0.5f).SetEase(Ease.OutCubic).SetUpdate(true);
-
+            // Dip to a warm curtain while the letterbox slides in, set the shot behind it.
+            Play(assets.whoosh, 0.6f);
+            barTop.DOAnchorPosY(0f, 0.45f).SetEase(Ease.OutCubic).SetUpdate(true);
+            barBottom.DOAnchorPosY(0f, 0.45f).SetEase(Ease.OutCubic).SetUpdate(true);
+            yield return FadeCurtain(1f, 0.4f);
+            HideHud(true, instant: true);
             SetupShot();
             SpawnGrandpa();
+            yield return new WaitForSecondsRealtime(0.12f);
+            Play(jingle, 0.8f);
+            host.StartCoroutine(FadeCurtain(0f, 0.6f));
             if (skipButton != null)
             {
                 skipButton.gameObject.SetActive(true);
                 skipButton.transform.localScale = Vector3.zero;
-                skipButton.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack).SetDelay(0.5f).SetUpdate(true);
+                skipButton.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack).SetDelay(0.6f).SetUpdate(true);
             }
-            yield return new WaitForSecondsRealtime(0.15f);
-            Play(jingle, 0.8f);
             yield return GrandpaWalksIn();
         }
 
-        public IEnumerator End(bool curtainOpen = false)
+        public IEnumerator End()
         {
             if (skipButton != null) skipButton.gameObject.SetActive(false);
             Dialogue.Hide();
-            if (!curtainOpen) RestoreWorld();
-            Play(assets.whoosh, 0.6f);
-            barTop.DOAnchorPosY(barTop.sizeDelta.y, 0.45f).SetEase(Ease.InCubic).SetUpdate(true);
-            barBottom.DOAnchorPosY(-barBottom.sizeDelta.y, 0.45f).SetEase(Ease.InCubic).SetUpdate(true);
-            if (curtainOpen) yield return FadeCurtain(0f, 0.5f);
-            else yield return new WaitForSecondsRealtime(0.5f);
-            HideHud(false);
+            if (curtain.color.a < 0.99f)
+            {
+                Play(assets.whoosh, 0.5f);
+                yield return FadeCurtain(1f, 0.4f);
+                RestoreWorld();
+                RemoveGrandpa();
+            }
+            HideHud(false, instant: true);
+            barTop.anchoredPosition = new Vector2(0f, barTop.sizeDelta.y);
+            barBottom.anchoredPosition = new Vector2(0f, -barBottom.sizeDelta.y);
+            yield return new WaitForSecondsRealtime(0.1f);
+            yield return FadeCurtain(0f, 0.55f);
             if (TutorialManager.Instance != null) TutorialManager.Instance.SetBannerHidden(false);
             SetPlayerControl(true);
-            RemoveGrandpa();
             if (canvas != null) Destroy(canvas.gameObject);
         }
 
@@ -413,14 +421,14 @@ public class StoryDirector : MonoBehaviour
             Quaternion shotRot = Quaternion.LookRotation(mid + Vector3.up * 0.35f - shotPos);
             Vector3 pushPos = shotPos + (mid - shotPos).normalized * 0.9f;
 
-            DOTween.Sequence().SetUpdate(true).SetTarget(cam)
-                .Append(cam.DOMove(shotPos, 1.1f).SetEase(Ease.InOutSine))
-                .Join(cam.DORotateQuaternion(shotRot, 1.1f).SetEase(Ease.InOutSine))
-                .Append(cam.DOMove(pushPos, 14f).SetEase(Ease.Linear));
-            if (camComp != null) camComp.DOFieldOfView(Mathf.Min(camFov, 45f), 1.1f).SetEase(Ease.InOutSine).SetUpdate(true);
+            cam.position = shotPos;
+            cam.rotation = shotRot;
+            if (camComp != null) camComp.fieldOfView = Mathf.Min(camFov, 42f);
+            cam.DOMove(pushPos, 18f).SetEase(Ease.OutSine).SetUpdate(true);
 
-            // The player turns to face Grandpa.
-            player.transform.DORotateQuaternion(Quaternion.LookRotation(facing), 0.5f).SetUpdate(true);
+            // The player looks at the spot where Grandpa will stop.
+            player.transform.rotation = Quaternion.LookRotation(facing);
+            shotRight = right;
         }
 
         // ---------- Grandpa ----------
@@ -428,44 +436,57 @@ public class StoryDirector : MonoBehaviour
         private void SpawnGrandpa()
         {
             if (assets.grandpa == null) return;
-            Vector3 start = grandpaSpot + facing * 3.2f;
-            grandpa = Instantiate(assets.grandpa, start, Quaternion.LookRotation(-facing));
+            // He strolls in from the side of the frame.
+            Vector3 start = grandpaSpot + shotRight * 3.0f + facing * 0.8f;
+            Vector3 dir = Vector3.ProjectOnPlane(grandpaSpot - start, Vector3.up).normalized;
+            grandpa = Instantiate(assets.grandpa, start, Quaternion.LookRotation(dir));
             grandpa.name = "Grandpa (cutscene)";
             grandpaAnim = grandpa.GetComponent<Animator>();
             if (grandpaAnim != null) grandpaAnim.updateMode = AnimatorUpdateMode.UnscaledTime;
+            actor = grandpa.GetComponent<GrandpaActor>();
+            if (actor == null) actor = grandpa.AddComponent<GrandpaActor>();
+            actor.Play("Walk", 0f);
+        }
+
+        private IEnumerator WalkTo(Vector3 target, float speed)
+        {
+            Transform g = grandpa.transform;
+            float dist = Vector3.Distance(g.position, target);
+            float dur = Mathf.Max(0.3f, dist / speed);
+            actor.Play("Walk");
+            g.DOKill();
+            g.DORotateQuaternion(Quaternion.LookRotation(Vector3.ProjectOnPlane(target - g.position, Vector3.up).normalized), 0.3f).SetUpdate(true);
+            g.DOMove(target, dur).SetEase(Ease.Linear).SetUpdate(true);
+            float stepEvery = 0.52f;
+            for (float t = 0f; t < dur; t += stepEvery)
+            {
+                Play(assets.footstep, 0.28f, UnityEngine.Random.Range(0.85f, 1.05f));
+                yield return new WaitForSecondsRealtime(Mathf.Min(stepEvery, dur - t));
+            }
+            actor.Play("Idle", 0.35f);
         }
 
         private IEnumerator GrandpaWalksIn()
         {
             if (grandpa == null) yield break;
-            Anim("Walk");
-            Transform g = grandpa.transform;
-            float dur = 1.7f;
-            g.DOMove(grandpaSpot, dur).SetEase(Ease.Linear).SetUpdate(true);
-            for (float t = 0; t < dur; t += 0.42f)
-            {
-                Play(assets.footstep, 0.35f, UnityEngine.Random.Range(0.9f, 1.1f));
-                yield return new WaitForSecondsRealtime(0.42f);
-            }
-            Anim("Happy");
-            Play(assets.pop, 0.8f, 1.15f);
-            g.DOPunchScale(new Vector3(0.12f, 0.18f, 0.12f), 0.45f, 5, 0.7f).SetUpdate(true);
+            yield return WalkTo(grandpaSpot, 1.15f);
+            // Turn to the player, then a cheery hello.
+            grandpa.transform.DORotateQuaternion(Quaternion.LookRotation(-facing), 0.45f).SetEase(Ease.OutSine).SetUpdate(true);
+            yield return new WaitForSecondsRealtime(0.35f);
+            Play(assets.pop, 0.7f, 1.15f);
+            actor.Chuckle();
         }
 
         public IEnumerator GrandpaLeaves()
         {
             if (grandpa == null) yield break;
-            Transform g = grandpa.transform;
-            Vector3 away = Quaternion.Euler(0, 75f, 0) * facing;
-            g.DORotateQuaternion(Quaternion.LookRotation(away), 0.4f).SetUpdate(true);
-            yield return new WaitForSecondsRealtime(0.3f);
-            Anim("Walk");
-            g.DOMove(g.position + away * 5f, 2.8f).SetEase(Ease.Linear).SetUpdate(true);
-            for (int i = 0; i < 3; i++)
-            {
-                Play(assets.footstep, 0.3f, UnityEngine.Random.Range(0.9f, 1.1f));
-                yield return new WaitForSecondsRealtime(0.42f);
-            }
+            actor.talking = false;
+            actor.waving = true;
+            Play(assets.pop, 0.5f, 1.3f);
+            yield return new WaitForSecondsRealtime(1.3f);
+            actor.waving = false;
+            Vector3 exit = grandpa.transform.position + shotRight * 3.4f - facing * 0.4f;
+            yield return WalkTo(exit, 1.15f);
         }
 
         public void RemoveGrandpa()
@@ -474,32 +495,41 @@ public class StoryDirector : MonoBehaviour
             grandpa.transform.DOKill();
             Destroy(grandpa);
             grandpa = null;
+            actor = null;
         }
+
+        public void SetTalking(bool on) { if (actor != null) actor.talking = on; }
 
         public void Act(Mood mood)
         {
-            if (grandpa == null) return;
-            Transform g = grandpa.transform;
-            g.DOKill(true);
+            if (actor == null) return;
             switch (mood)
             {
                 case Mood.Wave:
-                    Anim("Happy");
-                    g.DOPunchRotation(new Vector3(0, 0, 8f), 0.6f, 6, 0.5f).SetUpdate(true);
+                    host.StartCoroutine(WaveFor(1.6f));
                     break;
                 case Mood.Happy:
-                    Anim("Happy");
-                    g.DOJump(g.position, 0.35f, 1, 0.45f).SetUpdate(true);
+                    actor.Chuckle();
+                    grandpa.transform.DOKill(true);
+                    grandpa.transform.DOJump(grandpa.transform.position, 0.14f, 1, 0.4f).SetUpdate(true);
+                    break;
+                case Mood.Chuckle:
+                    actor.Chuckle();
                     break;
                 case Mood.Sigh:
-                    Anim("Idle");
-                    g.DOPunchScale(new Vector3(0.06f, -0.08f, 0.06f), 0.9f, 2, 0.4f).SetUpdate(true);
+                    DOTween.To(() => actor.stoop, v => actor.stoop = v, 20f, 0.8f).SetEase(Ease.InOutSine).SetLoops(2, LoopType.Yoyo).SetUpdate(true);
                     break;
                 case Mood.Nod:
-                    Anim("Idle");
-                    g.DOPunchRotation(new Vector3(9f, 0, 0), 0.6f, 3, 0.4f).SetUpdate(true);
+                    actor.Nod();
                     break;
             }
+        }
+
+        private IEnumerator WaveFor(float seconds)
+        {
+            actor.waving = true;
+            yield return new WaitForSecondsRealtime(seconds);
+            if (actor != null) actor.waving = false;
         }
 
         public void Celebrate()
@@ -513,10 +543,6 @@ public class StoryDirector : MonoBehaviour
             Play(assets.nameJingle, 0.9f);
         }
 
-        private void Anim(string state)
-        {
-            if (grandpaAnim != null && grandpaAnim.isActiveAndEnabled) grandpaAnim.CrossFadeInFixedTime(state, 0.2f);
-        }
 
         // ---------- dialogue ----------
 
@@ -542,11 +568,38 @@ public class StoryDirector : MonoBehaviour
             TMP_Text big = UiKit.Text(card.transform, "Name", farmName.ToUpperInvariant(), 92f, UiSkin.Gold, true);
             big.enableWordWrapping = false;
             big.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(1040f, 120f));
+            // Corner stars pop in one after the other, then twinkle; a burst of sparkles flies out.
             for (int i = 0; i < 2; i++)
             {
+                float side = i == 0 ? -1f : 1f;
                 Image star = UiKit.Image(card.transform, "Star" + i, skin.iconStar, Color.white, false);
-                star.rectTransform.Place(new Vector2(i == 0 ? 0f : 1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(i == 0 ? 20f : -20f, -10f), new Vector2(110f, 110f));
-                star.transform.DORotate(new Vector3(0, 0, i == 0 ? 360f : -360f), 4f, RotateMode.FastBeyond360).SetLoops(-1).SetEase(Ease.Linear).SetUpdate(true);
+                RectTransform srt = star.rectTransform.Place(new Vector2(i == 0 ? 0f : 1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-side * 20f, -10f), new Vector2(120f, 120f));
+                srt.localScale = Vector3.zero;
+                srt.localRotation = Quaternion.Euler(0, 0, side * 160f);
+                float delay = 0.35f + i * 0.18f;
+                DOTween.Sequence().SetUpdate(true).SetTarget(srt).SetDelay(delay)
+                    .AppendCallback(() => Play(assets.pop, 0.6f, 1.4f + side * 0.1f))
+                    .Append(srt.DOScale(1f, 0.45f).SetEase(Ease.OutBack, 2.2f))
+                    .Join(srt.DOLocalRotate(Vector3.zero, 0.5f).SetEase(Ease.OutBack))
+                    .AppendCallback(() =>
+                    {
+                        srt.DOScale(1.12f, 0.55f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true);
+                        srt.DOLocalRotate(new Vector3(0, 0, side * 10f), 0.9f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true);
+                    });
+            }
+            for (int i = 0; i < 14; i++)
+            {
+                Image sp = UiKit.Image(card.transform, "Sparkle" + i, skin.iconStar, i % 3 == 0 ? Color.white : UiSkin.Gold, false);
+                RectTransform sprt = sp.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f, 44f));
+                sprt.localScale = Vector3.zero;
+                float ang = (i / 14f) * Mathf.PI * 2f + UnityEngine.Random.Range(-0.2f, 0.2f);
+                Vector2 to = new Vector2(Mathf.Cos(ang) * UnityEngine.Random.Range(560f, 720f), Mathf.Sin(ang) * UnityEngine.Random.Range(200f, 300f));
+                float d = 0.3f + UnityEngine.Random.Range(0f, 0.15f);
+                DOTween.Sequence().SetUpdate(true).SetTarget(sprt).SetDelay(d)
+                    .Append(sprt.DOAnchorPos(to, 0.9f).SetEase(Ease.OutCubic))
+                    .Join(sprt.DOScale(UnityEngine.Random.Range(0.6f, 1.1f), 0.25f).SetEase(Ease.OutBack))
+                    .Join(sprt.DOLocalRotate(new Vector3(0, 0, UnityEngine.Random.Range(-200f, 200f)), 0.9f, RotateMode.FastBeyond360))
+                    .Insert(0.55f, sprt.DOScale(0f, 0.35f).SetEase(Ease.InBack));
             }
             rt.localScale = Vector3.one * 2.2f;
             rt.localRotation = Quaternion.Euler(0, 0, -6f);
@@ -641,7 +694,7 @@ public class StoryDirector : MonoBehaviour
             voice.PlayOneShot(clip, volume);
         }
 
-        private void HideHud(bool hide)
+        private void HideHud(bool hide, bool instant = false)
         {
             CanvasGroup hud = menu != null ? menu.hudGroup : null;
             if (hud == null) return;
@@ -649,7 +702,8 @@ public class StoryDirector : MonoBehaviour
             if (hide) hudAlpha = hud.alpha <= 0.01f ? 1f : hud.alpha;
             hud.interactable = !hide;
             hud.blocksRaycasts = !hide;
-            hud.DOFade(hide ? 0f : hudAlpha, 0.35f).SetUpdate(true);
+            if (instant) hud.alpha = hide ? 0f : hudAlpha;
+            else hud.DOFade(hide ? 0f : hudAlpha, 0.35f).SetUpdate(true);
         }
 
         private void SetPlayerControl(bool on)
@@ -672,6 +726,7 @@ public class StoryDirector : MonoBehaviour
         private readonly CanvasGroup group;
         private readonly TMP_Text nameText, body;
         private readonly RectTransform portrait, nextArrow;
+        private readonly RectTransform faceRt;
         private readonly CutsceneStage stage;
         private readonly StoryAssets assets;
         private bool advance;
@@ -688,11 +743,10 @@ public class StoryDirector : MonoBehaviour
             group.blocksRaycasts = false;
 
             // Portrait in a round wooden frame, overlapping the box's left edge.
-            Image frame = UiKit.Image(box, "PortraitFrame", skin.buttonYellowSquare, Color.white, true);
-            frame.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(166f, 34f), new Vector2(280f, 280f));
-            Image face = UiKit.Image(frame.transform, "Portrait", assets.portrait, Color.white, false);
-            face.rectTransform.Stretch(10f, 10f, 4f, 22f);
-            portrait = frame.rectTransform;
+            portrait = StoryUi.Medallion(box, 290f, out faceRt);
+            portrait.anchorMin = portrait.anchorMax = new Vector2(0f, 0.5f);
+            portrait.pivot = new Vector2(0.5f, 0.5f);
+            portrait.anchoredPosition = new Vector2(160f, 40f);
 
             Image plate = UiKit.Image(box, "NamePlate", skin.titleBar, Color.white, true);
             plate.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(330f, 4f), new Vector2(440f, 82f));
@@ -755,14 +809,16 @@ public class StoryDirector : MonoBehaviour
             yield return new WaitForSecondsRealtime(0.15f);
 
             // Typewriter with a little "voice" blip and a talking wiggle.
-            portrait.DOKill(true);
-            Tween talk = portrait.DOScaleY(1.04f, 0.12f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetUpdate(true);
+            faceRt.DOKill(true);
+            Vector2 faceHome = faceRt.anchoredPosition;
+            Tween talk = faceRt.DOAnchorPosY(faceHome.y + 7f, 0.13f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetUpdate(true);
+            stage.SetTalking(true);
             float perChar = 0.026f;
             int shown = 0;
             float t = 0f;
             while (shown < total)
             {
-                if (skipped()) { talk.Kill(); portrait.localScale = Vector3.one; yield break; }
+                if (skipped()) { talk.Kill(); faceRt.anchoredPosition = faceHome; stage.SetTalking(false); yield break; }
                 if (advance || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)) { advance = false; shown = total; break; }
                 t += Time.unscaledDeltaTime;
                 int want = Mathf.Min(total, Mathf.FloorToInt(t / perChar));
@@ -780,7 +836,8 @@ public class StoryDirector : MonoBehaviour
             }
             body.maxVisibleCharacters = total;
             talk.Kill();
-            portrait.localScale = Vector3.one;
+            faceRt.anchoredPosition = faceHome;
+            stage.SetTalking(false);
 
             nextArrow.gameObject.SetActive(true);
             nextArrow.localScale = Vector3.one;

@@ -166,11 +166,6 @@ public partial class ProgressionUI : MonoBehaviour
 
     private void OnLevelStarted()
     {
-        if (FreeFarmManager.IsActive && PlayerPrefs.GetInt("LF_FarmIntroSeen", 0) == 0)
-        {
-            PlayerPrefs.SetInt("LF_FarmIntroSeen", 1);
-            ShowToast(FreeFarmManager.DisplayName, "Tap BUILD to build. Stand on BUY LAND pads to grow.", skin.iconHammer);
-        }
         RefreshBoard();
         RefreshBuildMode();
     }
@@ -701,6 +696,8 @@ public partial class ProgressionUI : MonoBehaviour
             return;
         }
         BuildController.Instance.BeginPlace(card.item);
+        int pad = ff.PadKind(card.item);
+        if (pad != 0) ShowToast(card.item.title.ToUpperInvariant(), pad == 1 ? "Place it next to a stock without an upgrade pad." : "Place it next to a 9-hole crop plot without an upgrade pad.", card.item.icon);
     }
 
     private void OpenBuild()
@@ -721,9 +718,10 @@ public partial class ProgressionUI : MonoBehaviour
         bool on = m != BuildController.Mode.Off;
 
         tray.gameObject.SetActive(m == BuildController.Mode.Browse);
-        hint.gameObject.SetActive(on);
+        // No hint banner in build mode: the Level 4 tutorial explains building instead.
+        hint.gameObject.SetActive(false);
         actionBar.gameObject.SetActive(m == BuildController.Mode.Place || m == BuildController.Mode.Move || m == BuildController.Mode.Selected);
-        if (toast != null) toast.anchoredPosition = new Vector2(0f, on ? -292f : -196f);
+        if (toast != null) toast.anchoredPosition = new Vector2(0f, -186f);
         if (on)
         {
             hint.SetAsLastSibling();

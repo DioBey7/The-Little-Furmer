@@ -165,7 +165,7 @@ public partial class ProgressionUI
             pc.button.transform.DOKill(true);
             pc.button.transform.DOPunchPosition(new Vector3(10f, 0f, 0f), 0.3f, 10, 1f).SetUpdate(true);
             UiSkin.Play(skin.sfxInvalid);
-            if (hintText != null) hintText.text = p.title.ToUpperInvariant() + ": " + p.description.ToUpperInvariant();
+            ShowToast(p.title.ToUpperInvariant(), p.description, p.icon != null ? p.icon(skin) : skin.iconStar);
             return;
         }
         // Perks are not cheap: first tap explains, second tap buys.
@@ -174,7 +174,7 @@ public partial class ProgressionUI
             armedPerk = pc;
             armedUntil = Time.unscaledTime + 3f;
             UiSkin.Play(skin.sfxTab);
-            if (hintText != null) hintText.text = p.title.ToUpperInvariant() + ": " + p.description.ToUpperInvariant();
+            ShowToast(p.title.ToUpperInvariant() + " · TAP AGAIN TO BUY", p.description, p.icon != null ? p.icon(skin) : skin.iconStar);
             RefreshPerkCards();
             return;
         }

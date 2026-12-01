@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c141af3489664d244b481cfbae91bce6, type: 3}
+  m_Name: LF_StoryAssets
+  m_EditorClassIdentifier: 
+  grandpa: {fileID: 7104677226654344983, guid: f6673121ed8024e4e9ddcafcd706b325, type: 3}
+  portrait: {fileID: 21300000, guid: 1e117e74febbcd04ca2810ae2f6c5587, type: 3}
+  voiceBlip: {fileID: 8300000, guid: 495fe74373f7b97439a8c2a0a69d1219, type: 3}
+  whoosh: {fileID: 8300000, guid: c12d40421acc84a4b90823d6080bbad1, type: 3}
+  pop: {fileID: 8300000, guid: 141c088cd9e8c0446883f6d081486d4e, type: 3}
+  footstep: {fileID: 8300000, guid: 0039d441e8c37a648ae3f75e4aaa57c2, type: 3}
+  introJingle: {fileID: 8300000, guid: 8271b43649316054197adb0f8358da79, type: 3}
+  proudJingle: {fileID: 8300000, guid: 65c45c611d2f9cb44af410211c759375, type: 3}
+  nameJingle: {fileID: 8300000, guid: a6bb3686569236c47b8b7e1284f836d6, type: 3}
+  dice: {fileID: 8300000, guid: caf35ec7d72218545a7b0a2f2d064186, type: 3}

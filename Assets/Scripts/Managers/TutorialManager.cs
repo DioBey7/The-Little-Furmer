@@ -48,6 +48,10 @@ public class TutorialManager : MonoBehaviour
     private Vector3 originalArrowScale = Vector3.one;
     private Vector3 originalTextScale = Vector3.one;
 
+    // Grandpa Whiskers "speaks" every tutorial line: his portrait sits on the banner.
+    private RectTransform grandpaIcon;
+    private bool bannerHidden;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -66,6 +70,7 @@ public class TutorialManager : MonoBehaviour
             originalTextScale = instructionTextObject.transform.localScale;
             if (originalTextScale == Vector3.zero) originalTextScale = Vector3.one;
             instructionTextObject.SetActive(false);
+            AttachGrandpaIcon();
         }
 
         if (arrowPointer != null)
@@ -124,6 +129,9 @@ public class TutorialManager : MonoBehaviour
     {
         yield return new WaitForEndOfFrame();
         yield return new WaitForSeconds(0.15f);
+
+        // Grandpa's intro cutscene plays first on a new farm.
+        while (StoryDirector.HoldTutorial) yield return null;
 
         isInitialized = true;
         collectedCount = 0;
@@ -588,11 +596,87 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
+    /// <summary>NEW GAME reloads Level 1 (maybe while it was already loaded): start its tutorial over.</summary>
+    public void RestartForNewGame()
+    {
+        for (int i = 0; i < 8; i++) PlayerPrefs.DeleteKey($"TutorialCompleted_Lvl{i}");
+        PlayerPrefs.Save();
+        HideForLevelComplete();
+        currentLevelIndex = -1;
+        InitializeAutoTutorial();
+    }
+
+    /// <summary>Cutscenes hide the banner and arrow without touching the tutorial's progress.</summary>
+    public void SetBannerHidden(bool hidden)
+    {
+        bannerHidden = hidden;
+        if (instructionTextObject != null && currentStep != TutorialStep.None && currentStep != TutorialStep.Completed)
+            instructionTextObject.SetActive(!hidden);
+        if (arrowPointer != null && currentStep != TutorialStep.None && currentStep != TutorialStep.Completed && currentStep != TutorialStep.Welcome)
+            arrowPointer.gameObject.SetActive(!hidden);
+    }
+
+    private void AttachGrandpaIcon()
+    {
+        StoryAssets story = StoryAssets.Get();
+        if (story == null || story.portrait == null || instructionTextObject == null) return;
+        RectTransform banner = instructionTextObject.GetComponent<RectTransform>();
+        if (banner == null) return;
+
+        UiSkin skin = UiSkin.Get();
+        float h = Mathf.Max(banner.rect.height, 120f);
+        float size = h * 1.25f;
+        GameObject frame = new GameObject("GrandpaIcon", typeof(RectTransform));
+        frame.layer = 5;
+        grandpaIcon = (RectTransform)frame.transform;
+        grandpaIcon.SetParent(banner, false);
+        grandpaIcon.anchorMin = grandpaIcon.anchorMax = new Vector2(0f, 0.5f);
+        grandpaIcon.pivot = new Vector2(0.5f, 0.5f);
+        grandpaIcon.sizeDelta = new Vector2(size, size);
+        grandpaIcon.anchoredPosition = new Vector2(-size * 0.36f, size * 0.1f);
+        // The banner sizes itself around its text: keep the portrait out of that layout.
+        frame.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
+        UnityEngine.UI.Image bg = frame.AddComponent<UnityEngine.UI.Image>();
+        bg.raycastTarget = false;
+        if (skin != null && skin.buttonYellowSquare != null)
+        {
+            bg.sprite = skin.buttonYellowSquare;
+            bg.type = UnityEngine.UI.Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier = 1.5f;
+        }
+        GameObject face = new GameObject("Portrait", typeof(RectTransform));
+        face.layer = 5;
+        RectTransform frt = (RectTransform)face.transform;
+        frt.SetParent(grandpaIcon, false);
+        frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one;
+        frt.offsetMin = new Vector2(size * 0.04f, size * 0.07f);
+        frt.offsetMax = new Vector2(-size * 0.04f, -size * 0.015f);
+        UnityEngine.UI.Image img = face.AddComponent<UnityEngine.UI.Image>();
+        img.sprite = story.portrait;
+        img.preserveAspect = true;
+        img.raycastTarget = false;
+        grandpaIcon.SetAsLastSibling();
+    }
+
+    private void GrandpaTalks()
+    {
+        if (grandpaIcon == null) return;
+        grandpaIcon.DOKill(true);
+        grandpaIcon.localRotation = Quaternion.identity;
+        grandpaIcon.localScale = Vector3.one;
+        grandpaIcon.DOPunchRotation(new Vector3(0f, 0f, 10f), 0.6f, 6, 0.5f).SetDelay(0.2f);
+        grandpaIcon.DOPunchScale(new Vector3(0.08f, 0.14f, 0f), 0.45f, 5, 0.6f).SetDelay(0.2f);
+        StoryAssets story = StoryAssets.Get();
+        if (story != null && story.voiceBlip != null && SoundManager.Instance != null)
+            SoundManager.Instance.PlaySFX(story.voiceBlip, 0.4f);
+    }
+
     private void SetInstructionText(string text)
     {
         if (instructionTextObject == null) return;
 
-        instructionTextObject.SetActive(true);
+        instructionTextObject.SetActive(!bannerHidden);
+        GrandpaTalks();
 
         if (cachedTextComponent != null)
         {

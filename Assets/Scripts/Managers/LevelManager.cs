@@ -21,6 +21,11 @@ public class LevelManager : MonoBehaviour
     public event Action OnLevelCompleted;
 
     private bool isLevelCompleting = false;
+    private bool resetCashOnNextLoad = false;
+    private LevelConfig freeFarmConfig;
+
+    /// <summary>True while Level 4 (Free Farm) is loaded.</summary>
+    public bool IsFreeFarm => freeFarmConfig != null;
 
     private ItemCollecting cachedPlayer;
     private Vector3 initialPlayerPosition;
@@ -55,9 +60,26 @@ public class LevelManager : MonoBehaviour
 
     public void LoadLevel(int index, List<int> savedProgress)
     {
+        freeFarmConfig = null;
         currentLevelIndex = index;
         currentSavedProgress = savedProgress;
         StartCoroutine(LoadLevelRoutine(index));
+    }
+
+    /// <summary>Loads Level 4: Level 1's map with the player's own buildings (see FreeFarmManager).</summary>
+    public void LoadFreeFarm(LevelConfig config)
+    {
+        StopAllCoroutines();
+        freeFarmConfig = config;
+        currentLevelIndex = FreeFarmManager.LevelIndex;
+        currentSavedProgress = new List<int>();
+        StartCoroutine(LoadLevelRoutine(currentLevelIndex));
+    }
+
+    /// <summary>The next load starts the new level with empty pockets (moving on to the next level).</summary>
+    public void ResetCashOnNextLoad()
+    {
+        resetCashOnNextLoad = true;
     }
 
     private IEnumerator LoadLevelRoutine(int index)
@@ -70,7 +92,7 @@ public class LevelManager : MonoBehaviour
         if (masterLevelData != null && masterLevelData.levels.Count > 0)
         {
             int dataIndex = index % masterLevelData.levels.Count;
-            CurrentLevelConfig = masterLevelData.levels[dataIndex];
+            CurrentLevelConfig = freeFarmConfig != null ? freeFarmConfig : masterLevelData.levels[dataIndex];
 
             if (currentLevelInstance != null)
             {
@@ -87,7 +109,17 @@ public class LevelManager : MonoBehaviour
                 currentLevelInstance = levelObj.GetComponent<Level>();
             }
 
-            if (currentLevelInstance != null)
+            if (currentLevelInstance != null && freeFarmConfig != null)
+            {
+                // The Free Farm has no objectives: the player builds at their own pace.
+                currentLevelInstance.objectives.Clear();
+                if (ObjectiveManager.Instance != null)
+                {
+                    ObjectiveManager.Instance.InitializeObjectives(currentLevelInstance.objectives, null);
+                }
+                if (FreeFarmManager.Instance != null) FreeFarmManager.Instance.SetupLevel(currentLevelInstance);
+            }
+            else if (currentLevelInstance != null)
             {
                 if (CurrentLevelConfig.inspectorObjectives != null && CurrentLevelConfig.inspectorObjectives.Count > 0)
                 {
@@ -230,13 +262,16 @@ public class LevelManager : MonoBehaviour
 
         if (UiManager.Instance != null)
         {
-            if (UiManager.Instance.CurrentCash > 0)
-            {
-                UiManager.Instance.SpendCash(UiManager.Instance.CurrentCash);
-            }
+            // Moving on to a new level starts with empty pockets; reloading the game or coming
+            // back from the Free Farm keeps the saved cash.
+            int cash = 0;
+            if (!resetCashOnNextLoad && GameManager.Instance != null) cash = GameManager.Instance.Data.currentCash;
+            UiManager.Instance.SetCash(cash);
 
             UiManager.Instance.UpdateLevelText(currentLevelIndex + 1);
+            UiManager.Instance.SetFreeFarmMode(freeFarmConfig != null);
         }
+        resetCashOnNextLoad = false;
 
         GameManager.Instance.SetGameState(true);
         OnLevelStarted?.Invoke();
@@ -276,6 +311,7 @@ public class LevelManager : MonoBehaviour
         }
         else
         {
+            resetCashOnNextLoad = true;
             currentLevelIndex++;
             LoadLevel(currentLevelIndex, new List<int>());
         }

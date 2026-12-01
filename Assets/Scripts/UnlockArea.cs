@@ -375,6 +375,7 @@ public class UnlockArea : MonoBehaviour, IInteractableArea
 
         gameObject.SetActive(false);
 
+        GameEvents.RaiseAreaUnlocked();
         if (TutorialManager.Instance != null) TutorialManager.Instance.OnAreaUnlocked();
     }
 }

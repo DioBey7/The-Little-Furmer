@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.EventSystems;
 
 public class Character : MonoBehaviour
 {
@@ -15,6 +16,7 @@ public class Character : MonoBehaviour
     private Vector2 startInputPos;
     private Vector2 currentInputPos;
     private bool isMoving;
+    private bool inputStartedOnUi;
     private Vector3 moveDirection;
     private LayerMask borderLayer;
 
@@ -127,8 +129,15 @@ public class Character : MonoBehaviour
     {
         if (Input.GetMouseButtonDown(0))
         {
+            // A tap on a HUD button should press the button, not walk the farmer.
+            inputStartedOnUi = IsPointerOverUi();
             startInputPos = Input.mousePosition;
-            isMoving = true;
+            isMoving = !inputStartedOnUi;
+        }
+        else if (inputStartedOnUi)
+        {
+            if (!Input.GetMouseButton(0)) inputStartedOnUi = false;
+            moveDirection = Vector3.zero;
         }
         else if (Input.GetMouseButton(0))
         {
@@ -150,6 +159,21 @@ public class Character : MonoBehaviour
             isMoving = false;
             moveDirection = Vector3.zero;
         }
+    }
+
+    private static bool IsPointerOverUi()
+    {
+        EventSystem es = EventSystem.current;
+        if (es == null) return false;
+        if (Input.touchCount > 0) return es.IsPointerOverGameObject(Input.GetTouch(0).fingerId);
+        return es.IsPointerOverGameObject();
+    }
+
+    private void OnDisable()
+    {
+        isMoving = false;
+        inputStartedOnUi = false;
+        moveDirection = Vector3.zero;
     }
 
     private void MoveAndRotate()

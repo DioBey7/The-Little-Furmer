@@ -330,7 +330,7 @@ public class TutorialManager : MonoBehaviour
         yield return new WaitForSeconds(2.6f);
 
         Vector3 cropCenter = GetCropAreaCenter(targetCropArea);
-        string cropName = targetCropArea != null ? targetCropArea.cachedItemType.ToString().ToUpper() + "S" : "CROPS";
+        string cropName = targetCropArea != null ? targetCropArea.cachedItemType.ToString().ToUpperInvariant() + "S" : "CROPS";
 
         TransitionToCustomPosStep(TutorialStep.Collect, cropCenter, $"WALK THROUGH THE FIELD - RIPE CROPS JUMP\nINTO YOUR BACKPACK! ({cropName} 0/{targetCollectAmount})");
     }
@@ -444,7 +444,7 @@ public class TutorialManager : MonoBehaviour
         {
             collectedCount++;
             int clamped = Mathf.Min(collectedCount, targetCollectAmount);
-            string cropName = targetCropArea != null ? targetCropArea.cachedItemType.ToString().ToUpper() + "S" : "CROPS";
+            string cropName = targetCropArea != null ? targetCropArea.cachedItemType.ToString().ToUpperInvariant() + "S" : "CROPS";
 
             UpdateInstructionTextSubtle($"WALK THROUGH THE FIELD - RIPE CROPS JUMP\nINTO YOUR BACKPACK! ({cropName} {clamped}/{targetCollectAmount})");
 

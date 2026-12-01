@@ -1,0 +1,329 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e667f23c7b7a1545bc16f1501ee666c, type: 3}
+  m_Name: LF_BuildCatalog
+  m_EditorClassIdentifier: 
+  items:
+  - id: plot_tomato
+    title: Tomato Plot
+    category: 0
+    price: 400
+    prefab: {fileID: 7449403087557481024, guid: 3eb274c30a858d141a694ff107fc4b09, type: 3}
+    icon: {fileID: 21300000, guid: bbdbdf8eabebf904f9b14cb1bc40493c, type: 3}
+    unique: 0
+    size: {x: 4.5, y: 4.5}
+  - id: plot_carrot
+    title: Carrot Plot
+    category: 0
+    price: 400
+    prefab: {fileID: 7295733374524716051, guid: f079eff9cd7ae91469112185a8e7425a, type: 3}
+    icon: {fileID: 21300000, guid: 34deca877f24d75459c04ead04df5eb4, type: 3}
+    unique: 0
+    size: {x: 4.5, y: 4.5}
+  - id: plot_garlic
+    title: Garlic Plot
+    category: 0
+    price: 600
+    prefab: {fileID: 6978142638263996805, guid: 93c828558a90b894abe107ea1962b593, type: 3}
+    icon: {fileID: 21300000, guid: c0f4940fd66674044af79eca2470d505, type: 3}
+    unique: 0
+    size: {x: 4.5, y: 4.5}
+  - id: stock_tomato
+    title: Tomato Stock
+    category: 1
+    price: 500
+    prefab: {fileID: 6310041221330167102, guid: b3c0c9fc92827f243b0217f8251b9875, type: 3}
+    icon: {fileID: 21300000, guid: b626ed0a04b1e34489f47174fba4b21f, type: 3}
+    unique: 0
+    size: {x: 7, y: 5.5}
+  - id: stock_carrot
+    title: Carrot Stock
+    category: 1
+    price: 500
+    prefab: {fileID: 8683057171675078952, guid: a4246c02134d7e741a95bfacdc6abf8f, type: 3}
+    icon: {fileID: 21300000, guid: 7bd1b69cc868f2e43bdc53d4d79c08b2, type: 3}
+    unique: 0
+    size: {x: 7, y: 5.5}
+  - id: stock_garlic
+    title: Garlic Stock
+    category: 1
+    price: 700
+    prefab: {fileID: 3422873224446256741, guid: d20f2db15ed02174db6b5b80f01a5515, type: 3}
+    icon: {fileID: 21300000, guid: 10de509fe52e67942998655a2c783fe5, type: 3}
+    unique: 0
+    size: {x: 7, y: 5.5}
+  - id: stock_potato
+    title: Potato Stock
+    category: 1
+    price: 700
+    prefab: {fileID: 3098060095091680571, guid: a8c03dad69d92674d9ebc99d2b2735b0, type: 3}
+    icon: {fileID: 21300000, guid: b732a2bebf1c15a46ab86b0897abecd9, type: 3}
+    unique: 0
+    size: {x: 7, y: 5.5}
+  - id: stock_onion
+    title: Onion Stock
+    category: 1
+    price: 900
+    prefab: {fileID: 7038939982269675795, guid: 6de8e3d6a29beea4a83898121b8f394c, type: 3}
+    icon: {fileID: 21300000, guid: 36786cfe5acd95946ba67c8021b17051, type: 3}
+    unique: 0
+    size: {x: 7, y: 5.5}
+  - id: shop_potato
+    title: Potato Shop
+    category: 2
+    price: 1500
+    prefab: {fileID: 2868809689999213775, guid: 4ee20ce98b0e75141b72315d0e29adb9, type: 3}
+    icon: {fileID: 21300000, guid: 95bdd0d4839d77c418b335a5b353ef5f, type: 3}
+    unique: 0
+    size: {x: 6, y: 8}
+  - id: shop_onion
+    title: Onion Shop
+    category: 2
+    price: 2500
+    prefab: {fileID: 8935870626241749157, guid: d4ce249901fb5c247917ba73341a70b9, type: 3}
+    icon: {fileID: 21300000, guid: 27b32102a6d50044fbdf27e3aa123200, type: 3}
+    unique: 0
+    size: {x: 6, y: 8}
+  - id: up_backpack
+    title: Backpack Upgrade
+    category: 6
+    price: 800
+    prefab: {fileID: 8783431496987966354, guid: 3aadba2546c505d4fa184cd9e057dfe1, type: 3}
+    icon: {fileID: 21300000, guid: 43fb932622d4c8440846decf324d6430, type: 3}
+    unique: 1
+    size: {x: 7, y: 5}
+  - id: up_helpers
+    title: Helper Upgrade
+    category: 6
+    price: 1200
+    prefab: {fileID: 5768018476759506244, guid: 98a308a485a3da344bd25dcd215f5334, type: 3}
+    icon: {fileID: 21300000, guid: 17ce5bf3d57ef1449a1720964e9016e7, type: 3}
+    unique: 1
+    size: {x: 7, y: 5}
+  - id: hire_tomato
+    title: Tomato Helpers
+    category: 3
+    price: 1000
+    prefab: {fileID: 3814581156886414819, guid: ac3b7639ed60ec743a7e62da2b86bce1, type: 3}
+    icon: {fileID: 21300000, guid: 306f16728b9c1ca43a817f21f7370270, type: 3}
+    unique: 1
+    size: {x: 6, y: 8.5}
+  - id: hire_carrot
+    title: Carrot Helpers
+    category: 3
+    price: 1000
+    prefab: {fileID: 4562839143102984792, guid: 5c9dc6b541dd2564d80e311508a729e1, type: 3}
+    icon: {fileID: 21300000, guid: 6ef8e25664807c343902df6a993b2705, type: 3}
+    unique: 1
+    size: {x: 6, y: 8.5}
+  - id: hire_garlic
+    title: Garlic Helpers
+    category: 3
+    price: 1400
+    prefab: {fileID: 6915957424381491025, guid: 3aa4f61fa22d04744a5c367ef12a4ee2, type: 3}
+    icon: {fileID: 21300000, guid: ae333cedc654f074192457e86c9cab0c, type: 3}
+    unique: 1
+    size: {x: 6, y: 8.5}
+  - id: tree_round
+    title: Round Tree
+    category: 4
+    price: 150
+    prefab: {fileID: 3757803621015591170, guid: 4c6bfff1c92e8a747af2015843104d66, type: 3}
+    icon: {fileID: 21300000, guid: 49d3ef616039c85419d7e2077eedda1f, type: 3}
+    unique: 0
+    size: {x: 2, y: 2}
+  - id: tree_tall
+    title: Tall Tree
+    category: 4
+    price: 150
+    prefab: {fileID: 5582819555938873796, guid: 7f31154e718583849b5b4d74cf2ba068, type: 3}
+    icon: {fileID: 21300000, guid: cd7de3d23b4167c4eb347776e2894bb8, type: 3}
+    unique: 0
+    size: {x: 2, y: 2}
+  - id: tree_pine
+    title: Pine Tree
+    category: 4
+    price: 150
+    prefab: {fileID: 2581016591377036318, guid: 5aec1437185bbf740bb39c52563b5a66, type: 3}
+    icon: {fileID: 21300000, guid: be3fc00ce0291d443833112ce3a5a481, type: 3}
+    unique: 0
+    size: {x: 2, y: 2}
+  - id: bush
+    title: Bush
+    category: 4
+    price: 60
+    prefab: {fileID: 25179952693139312, guid: 1e1cc739600ae3346ac5f25fa32d40bb, type: 3}
+    icon: {fileID: 21300000, guid: 50e8365414175754da09ce253f5acc7b, type: 3}
+    unique: 0
+    size: {x: 1.5, y: 1}
+  - id: bush_round
+    title: Round Bush
+    category: 4
+    price: 60
+    prefab: {fileID: 3052229132949090854, guid: be2766a21681f984f8e944dd285cbc9e, type: 3}
+    icon: {fileID: 21300000, guid: 549ea91ba76833542b86c15567b30e32, type: 3}
+    unique: 0
+    size: {x: 1.5, y: 1}
+  - id: flowers_pink
+    title: Buttercups
+    category: 4
+    price: 40
+    prefab: {fileID: 6065146456485786988, guid: 8bd92d393e6a24a408232091626e9981, type: 3}
+    icon: {fileID: 21300000, guid: 3d8b7afbfa0ea73469803818a989f8ea, type: 3}
+    unique: 0
+    size: {x: 1, y: 1}
+  - id: flowers_yellow
+    title: Bluebells
+    category: 4
+    price: 40
+    prefab: {fileID: 2540637865187779610, guid: bee377e478c0ab04c872ec01fd6610ae, type: 3}
+    icon: {fileID: 21300000, guid: 38650ff1c6c3a614086afe28383328ac, type: 3}
+    unique: 0
+    size: {x: 0.5, y: 0.5}
+  - id: flowers_white
+    title: Poppies
+    category: 4
+    price: 40
+    prefab: {fileID: 855855683608666348, guid: 707f26a5713544b4581a73502c7b404b, type: 3}
+    icon: {fileID: 21300000, guid: c1f25e09a283ebb4bbe9bf65d563743c, type: 3}
+    unique: 0
+    size: {x: 1, y: 1}
+  - id: rock
+    title: Rock
+    category: 4
+    price: 50
+    prefab: {fileID: 8284680511250071869, guid: 08e4393edde14b34593a6ccc887cd1a1, type: 3}
+    icon: {fileID: 21300000, guid: bc3761a0f60f6ab45b4a52c4f963f426, type: 3}
+    unique: 0
+    size: {x: 2, y: 1.5}
+  - id: grass
+    title: Tall Grass
+    category: 4
+    price: 20
+    prefab: {fileID: 3351093263322967280, guid: 4904c25f7a8bb6a4b8d76c37f8bcb91e, type: 3}
+    icon: {fileID: 21300000, guid: 32cda14619dcc014484da6c89d1c8ea7, type: 3}
+    unique: 0
+    size: {x: 0.5, y: 0.5}
+  - id: well
+    title: Well
+    category: 5
+    price: 300
+    prefab: {fileID: 5989425285857728930, guid: 15d6531daaa99424e9f09fc4c1653a4b, type: 3}
+    icon: {fileID: 21300000, guid: 49a8b8010f409e349ac18cebafeb1a23, type: 3}
+    unique: 0
+    size: {x: 2.5, y: 2}
+  - id: wagon
+    title: Wagon
+    category: 5
+    price: 250
+    prefab: {fileID: 6286761183699297805, guid: 455e95bc3ff343541bceb17a5575becc, type: 3}
+    icon: {fileID: 21300000, guid: c05d26468989eb645967ac0ba45fad6e, type: 3}
+    unique: 0
+    size: {x: 3, y: 1.5}
+  - id: bench
+    title: Bench
+    category: 5
+    price: 120
+    prefab: {fileID: 5902788140957607444, guid: 0adbac41439ac7845a2be32bc11d4e76, type: 3}
+    icon: {fileID: 21300000, guid: 2a6032f5b93d85a44a7e47eb1bb0caa9, type: 3}
+    unique: 0
+    size: {x: 2, y: 1}
+  - id: barrel
+    title: Barrel
+    category: 5
+    price: 60
+    prefab: {fileID: 8730011673581354762, guid: 54b3588af2c4cac49ba3fdf261e30076, type: 3}
+    icon: {fileID: 21300000, guid: 4cccb83e9f5b574409b1c14deefc7ccc, type: 3}
+    unique: 0
+    size: {x: 1, y: 1}
+  - id: crates
+    title: Crates
+    category: 5
+    price: 60
+    prefab: {fileID: 2630372913068589715, guid: 3aad21b5aa85a6446999bc50bf7db599, type: 3}
+    icon: {fileID: 21300000, guid: 81b8f5f0f575c0a41853349ae8544319, type: 3}
+    unique: 0
+    size: {x: 1.5, y: 1}
+  - id: sacks
+    title: Sacks
+    category: 5
+    price: 60
+    prefab: {fileID: 6843482932111113946, guid: ce3510340246e7846ad9a1352ea6b1fc, type: 3}
+    icon: {fileID: 21300000, guid: 859cf2f58cd357542a866282f237f474, type: 3}
+    unique: 0
+    size: {x: 1, y: 1.5}
+  - id: trough
+    title: Trough
+    category: 5
+    price: 100
+    prefab: {fileID: 1841054817929171125, guid: c3792e818e3203c4f8d2e75d5d5fd860, type: 3}
+    icon: {fileID: 21300000, guid: b23d19315e520044784fff6982179218, type: 3}
+    unique: 0
+    size: {x: 2, y: 1}
+  - id: birdhouse
+    title: Bird House
+    category: 5
+    price: 80
+    prefab: {fileID: 1442852239716709244, guid: d5b67cb4d04f3fb4bb1af2ea8e13b2ae, type: 3}
+    icon: {fileID: 21300000, guid: c9b07e5012346c84295a6a945a964d13, type: 3}
+    unique: 0
+    size: {x: 1, y: 1}
+  - id: logs
+    title: Log Pile
+    category: 5
+    price: 60
+    prefab: {fileID: 7146324660838577880, guid: 1b15728916418a249b4a296fb1dcd0e9, type: 3}
+    icon: {fileID: 21300000, guid: df209bc9d4012ae409b75ce0f2328319, type: 3}
+    unique: 0
+    size: {x: 2, y: 0.5}
+  - id: stall
+    title: Market Stall
+    category: 5
+    price: 250
+    prefab: {fileID: 2421663163364398304, guid: 665220ad382c2e746ab143880e9776ea, type: 3}
+    icon: {fileID: 21300000, guid: 6e06690f219c4ed45a6aa5f837fe36f3, type: 3}
+    unique: 0
+    size: {x: 3, y: 2.5}
+  - id: fence
+    title: Fence
+    category: 5
+    price: 30
+    prefab: {fileID: 2879841483385539577, guid: 45ff30399f6701a44ad29adabcb90c7e, type: 3}
+    icon: {fileID: 21300000, guid: 0fd1bccab105d054d8924bc25ede2f65, type: 3}
+    unique: 0
+    size: {x: 2, y: 0.5}
+  - id: path
+    title: Wood Path
+    category: 5
+    price: 20
+    prefab: {fileID: 4326913091349230183, guid: fb1a9e8ca9bbaac4894f8d947f9e1994, type: 3}
+    icon: {fileID: 21300000, guid: 71c7d0c5354db2b4c89c17f76989a070, type: 3}
+    unique: 0
+    size: {x: 2, y: 1.5}
+  - id: banner
+    title: Banner
+    category: 5
+    price: 100
+    prefab: {fileID: 8386840566127614744, guid: 313bd8f5b7cbbd54cb018dabe76ff168, type: 3}
+    icon: {fileID: 21300000, guid: 80ed35c6ea5ab0849adaa20c62269fb2, type: 3}
+    unique: 0
+    size: {x: 1.5, y: 0.5}
+  landPadPrefab: {fileID: 6706232109821402121, guid: f7e0b42463c69534e9f6c71c30c96499, type: 3}
+  fenceMesh: {fileID: -8256052390180630127, guid: b77da4f016c6e22418c989a19bf3ba6c, type: 3}
+  fenceMaterial: {fileID: 2100000, guid: 58d53420af384224ea4cfee8973d18cb, type: 2}
+  fenceScale: {x: 0.48, y: 0.48, z: 0.48}
+  fenceSpacing: 1.0397227
+  lawnMaterial: {fileID: 2100000, guid: 6d4aebad26e4e89498bc9d118e71ff2a, type: 2}
+  pathMaterial: {fileID: 2100000, guid: 7a4860f7b94d6d04aa514f943aa2695c, type: 2}
+  pathEdgeMaterial: {fileID: 2100000, guid: 1662783320647a742950f32784ff6b0f, type: 2}
+  ghostValidMaterial: {fileID: 2100000, guid: 14b259cc7afe0ad4a8ce46ced89c042b, type: 2}
+  ghostInvalidMaterial: {fileID: 2100000, guid: bd0ac7e7242252b4bb907848b7021aee, type: 2}

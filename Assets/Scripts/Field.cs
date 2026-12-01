@@ -27,6 +27,9 @@ public class Field : MonoBehaviour
 
     public List<CropArea> cropAreas = new List<CropArea>();
 
+    [Tooltip("Added to each crop area's upgrade save id. Free Farm plots set this so their upgrades never collide.")]
+    public int fieldIdBase = 0;
+
     private float cachedGrowthDuration = 3f;
 
     private void Start()
@@ -40,7 +43,7 @@ public class Field : MonoBehaviour
         {
             CropArea area = cropAreas[c];
 
-            area.autoFieldID = c;
+            area.autoFieldID = fieldIdBase + c;
 
             area.cachedUnlockArea = area.areaRoot != null ? area.areaRoot.GetComponentInParent<UnlockArea>(true) : null;
 

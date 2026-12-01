@@ -189,6 +189,7 @@ public class BackpackUpgradeArea : MonoBehaviour, IInteractableArea
             });
         }
 
+        GameEvents.RaiseUpgradeBought();
         if (TutorialManager.Instance != null) TutorialManager.Instance.OnSystemUpgraded();
     }
 }

@@ -249,6 +249,32 @@ public class UiManager : MonoBehaviour
         }
     }
 
+    /// <summary>Sets the wallet directly (level loads), without counting it as earnings.</summary>
+    public void SetCash(int amount)
+    {
+        currentCash = Mathf.Max(0, amount);
+        if (GameManager.Instance != null) GameManager.Instance.Data.currentCash = currentCash;
+        if (cashText != null) cashText.text = "$" + FormatMoney(currentCash);
+    }
+
+    private bool freeFarmMode;
+
+    /// <summary>Level 4 (Free Farm) has no objectives: hide that panel and name the level.</summary>
+    public void SetFreeFarmMode(bool on)
+    {
+        freeFarmMode = on;
+        if (objectivePanelParent != null)
+        {
+            Transform panel = objectivePanelParent.parent != null ? objectivePanelParent.parent : objectivePanelParent;
+            panel.gameObject.SetActive(!on);
+        }
+        if (on && levelText != null) levelText.text = "FREE FARM";
+        if (levelProgressBar != null && levelProgressBar.transform.parent != null)
+        {
+            levelProgressBar.transform.parent.gameObject.SetActive(!on);
+        }
+    }
+
     public void SpendCash(int amount)
     {
         currentCash -= amount;
@@ -337,7 +363,7 @@ public class UiManager : MonoBehaviour
             int current = currentDeposited.ContainsKey(req.itemType) ? currentDeposited[req.itemType] : 0;
             bool done = current >= req.requiredAmount;
             string col = done ? "#B6F25A" : "#FFFFFF";
-            sb.Append($"\n<color={col}>{req.itemType.ToString().ToUpper()}  {FormatMoney(current)}/{FormatMoney(req.requiredAmount)}</color>");
+            sb.Append($"\n<color={col}>{req.itemType.ToString().ToUpperInvariant()}  {FormatMoney(current)}/{FormatMoney(req.requiredAmount)}</color>");
         }
         uiText.text = sb.ToString();
     }
@@ -393,7 +419,7 @@ public class UiManager : MonoBehaviour
         objectiveTexts.Clear();
 
         if (LevelManager.Instance == null || LevelManager.Instance.currentLevelInstance == null) return;
-        if (levelText != null) levelText.text = "LEVEL " + (LevelManager.Instance.CurrentLevelIndex + 1).ToString();
+        if (levelText != null) levelText.text = LevelManager.Instance.IsFreeFarm ? "FREE FARM" : "LEVEL " + (LevelManager.Instance.CurrentLevelIndex + 1).ToString();
 
         Level currentLevel = LevelManager.Instance.currentLevelInstance;
 
@@ -577,7 +603,7 @@ public class UiManager : MonoBehaviour
 
     public void UpdateLevelText(int levelNumber)
     {
-        if (levelText != null) levelText.text = "LEVEL " + levelNumber.ToString();
+        if (levelText != null) levelText.text = freeFarmMode ? "FREE FARM" : "LEVEL " + levelNumber.ToString();
     }
 
     public void ResetProgress()

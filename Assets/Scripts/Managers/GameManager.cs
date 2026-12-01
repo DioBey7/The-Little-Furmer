@@ -41,6 +41,15 @@ public class GameManager : MonoBehaviour
 
     private void LevelSpawn()
     {
+        ProgressionBootstrap.Ensure();
+
+        // Resume Level 4 (Free Farm) if the player left the game while building there.
+        if (FreeFarmManager.ShouldResume() && FreeFarmManager.Instance != null)
+        {
+            FreeFarmManager.Instance.Enter();
+            return;
+        }
+
         if (LevelManager.Instance != null)
         {
             LevelManager.Instance.LoadLevel(Data.currentLevelIndex, Data.currentObjectiveProgress);
@@ -58,7 +67,9 @@ public class GameManager : MonoBehaviour
 
     private void PerformSave()
     {
-        string json = JsonUtility.ToJson(Data, true);
+        // While the Free Farm is open its run data lives in Data; the file keeps the story's values.
+        GameData toWrite = FreeFarmManager.IsActive ? FreeFarmManager.Instance.ComposeStorySave(Data) : Data;
+        string json = JsonUtility.ToJson(toWrite, true);
         File.WriteAllText(savePath, json);
         isSavePending = false;
     }
@@ -117,6 +128,7 @@ public class GameManager : MonoBehaviour
 
     public void CompleteLevel()
     {
+        if (LevelManager.Instance != null) LevelManager.Instance.ResetCashOnNextLoad();
         Data.currentLevelIndex++;
         Data.currentObjectiveProgress.Clear();
         ForceImmediateSave();

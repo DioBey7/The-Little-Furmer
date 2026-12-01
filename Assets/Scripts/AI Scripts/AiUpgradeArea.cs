@@ -179,6 +179,7 @@ public class AiUpgradeArea : MonoBehaviour, IInteractableArea
             });
         }
 
+        GameEvents.RaiseUpgradeBought();
         if (TutorialManager.Instance != null) TutorialManager.Instance.OnSystemUpgraded();
     }
 }

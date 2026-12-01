@@ -7,6 +7,9 @@ public class ObjectiveManager : MonoBehaviour
     public static ObjectiveManager Instance { get; private set; }
 
     public event Action OnObjectiveUpdated;
+
+    /// <summary>Every harvest/sale/serve/produce/earning, even when no objective is listening (challenges count these).</summary>
+    public static event Action<Level.ObjectiveType, int, ItemType?> AnyProgress;
     public event Action OnAllObjectivesCompleted;
 
     [SerializeField]
@@ -78,6 +81,8 @@ public class ObjectiveManager : MonoBehaviour
 
     public void ProgressObjective(Level.ObjectiveType type, int amount, ItemType? itemType = null)
     {
+        AnyProgress?.Invoke(type, amount, itemType);
+
         if (currentObjectives == null || currentObjectives.Count == 0 || isLevelCompleted) return;
 
         bool isUpdated = false;

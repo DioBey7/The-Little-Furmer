@@ -239,6 +239,7 @@ public class AiBuyArea : MonoBehaviour, IInteractableArea
             if (fillCircleImage != null) fillCircleImage.fillAmount = 0f;
             UpdateUI();
 
+            GameEvents.RaiseWorkerHired();
             if (TutorialManager.Instance != null) TutorialManager.Instance.OnAiPurchased();
         }
     }

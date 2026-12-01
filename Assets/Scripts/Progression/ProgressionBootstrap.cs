@@ -15,6 +15,7 @@ public static class ProgressionBootstrap
         host = new GameObject("Progression");
         host.AddComponent<ChallengeManager>();
         host.AddComponent<FreeFarmManager>();
+        host.AddComponent<CustomerMood>();
         host.AddComponent<BuildController>();
         host.AddComponent<ProgressionUI>();
     }

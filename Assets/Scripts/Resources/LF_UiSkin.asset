@@ -56,6 +56,16 @@ MonoBehaviour:
   iconUpgrade: {fileID: 21300000, guid: 4c3e395398b8b0a46a5dc1df07ab06d9, type: 3}
   iconTree: {fileID: 21300000, guid: 2d87642a21a20514ca80889952e57fcd, type: 3}
   iconBarrel: {fileID: 21300000, guid: 3b95d3c243f270c4684b83d9e1fb7598, type: 3}
+  iconSmile: {fileID: 21300000, guid: ef7504d905fce4242a6b007e230ee86f, type: 3}
+  iconMeh: {fileID: 21300000, guid: cfde93cd236a8994ca49198d5df3bd75, type: 3}
+  iconSad: {fileID: 21300000, guid: 0b6e08a91ccd6a84bbf511b39e5af88d, type: 3}
+  iconBench: {fileID: 21300000, guid: b6532786d11fa8245a7ba310d4ea79da, type: 3}
+  iconBadge: {fileID: 21300000, guid: f8d9c54fab51b25418b38efeb2c3b94e, type: 3}
+  iconFlyer: {fileID: 21300000, guid: 374773cef81bbec459b26a669b4a5f77, type: 3}
+  iconSamples: {fileID: 21300000, guid: 5dd7082be5b0fa0408b3992759fe3e6c, type: 3}
+  iconTreat: {fileID: 21300000, guid: 4b5f07a0e19918340993d3b8264e6ffe, type: 3}
+  iconMusic: {fileID: 21300000, guid: b6c34965a3374322b929a70464bfd3c5, type: 3}
+  iconPerk: {fileID: 21300000, guid: ef7504d905fce4242a6b007e230ee86f, type: 3}
   cashIcon: {fileID: 2800000, guid: 28c741c9cffa55345b3cce47020828e3, type: 3}
   iconCash: {fileID: 21300000, guid: df1cb6cc164dfb34384c1f54de57c52a, type: 3}
   sfxOpen: {fileID: 8300000, guid: 495fe74373f7b97439a8c2a0a69d1219, type: 3}

@@ -9,6 +9,9 @@ public static class GameEvents
     public static event Action AreaUnlocked;
     public static event Action UpgradeBought;
     public static event Action WorkerHired;
+    /// <summary>The player chose NEW GAME: every save was wiped and Level 1 reloaded.</summary>
+    public static event Action NewGameStarted;
+    public static void RaiseNewGameStarted() => NewGameStarted?.Invoke();
 
     public static void RaiseAreaUnlocked() => AreaUnlocked?.Invoke();
     public static void RaiseUpgradeBought() => UpgradeBought?.Invoke();

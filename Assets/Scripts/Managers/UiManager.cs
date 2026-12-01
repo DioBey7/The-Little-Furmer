@@ -268,7 +268,7 @@ public class UiManager : MonoBehaviour
             Transform panel = objectivePanelParent.parent != null ? objectivePanelParent.parent : objectivePanelParent;
             panel.gameObject.SetActive(!on);
         }
-        if (on && levelText != null) levelText.text = "FREE FARM";
+        if (on && levelText != null) levelText.text = FreeFarmManager.DisplayName;
         if (levelProgressBar != null && levelProgressBar.transform.parent != null)
         {
             levelProgressBar.transform.parent.gameObject.SetActive(!on);
@@ -419,7 +419,7 @@ public class UiManager : MonoBehaviour
         objectiveTexts.Clear();
 
         if (LevelManager.Instance == null || LevelManager.Instance.currentLevelInstance == null) return;
-        if (levelText != null) levelText.text = LevelManager.Instance.IsFreeFarm ? "FREE FARM" : "LEVEL " + (LevelManager.Instance.CurrentLevelIndex + 1).ToString();
+        if (levelText != null) levelText.text = LevelManager.Instance.IsFreeFarm ? FreeFarmManager.DisplayName : "LEVEL " + (LevelManager.Instance.CurrentLevelIndex + 1).ToString();
 
         Level currentLevel = LevelManager.Instance.currentLevelInstance;
 
@@ -603,7 +603,7 @@ public class UiManager : MonoBehaviour
 
     public void UpdateLevelText(int levelNumber)
     {
-        if (levelText != null) levelText.text = freeFarmMode ? "FREE FARM" : "LEVEL " + levelNumber.ToString();
+        if (levelText != null) levelText.text = freeFarmMode ? FreeFarmManager.DisplayName : "LEVEL " + levelNumber.ToString();
     }
 
     public void ResetProgress()

@@ -97,6 +97,51 @@ public class FreeFarmManager : MonoBehaviour
     /// <summary>True when the player left the game while in the Free Farm.</summary>
     public static bool ShouldResume() => PlayerPrefs.GetInt(ModeKey, 0) == 1 && IsUnlocked;
 
+    // ---------------- farm name + first visit (used by the Level 4 cutscene) ----------------
+
+    public const string FarmNameKey = "LF_FarmName";
+    public static event Action FarmNameChanged;
+
+    /// <summary>The name the player gave their farm ("" until named). Shown instead of "FREE FARM".</summary>
+    public static string FarmName
+    {
+        get => PlayerPrefs.GetString(FarmNameKey, "");
+        set
+        {
+            string v = (value ?? "").Trim();
+            if (v.Length > 24) v = v.Substring(0, 24);
+            PlayerPrefs.SetString(FarmNameKey, v);
+            PlayerPrefs.Save();
+            FarmNameChanged?.Invoke();
+        }
+    }
+
+    public static string DisplayName => string.IsNullOrEmpty(FarmName) ? "FREE FARM" : FarmName.ToUpperInvariant();
+
+    /// <summary>
+    /// Set by the Level 4 cutscene. On the player's first visit the UI calls it with the action
+    /// that opens the farm; the cutscene plays, asks for a name (FarmName) and then invokes it.
+    /// </summary>
+    public static Action<Action> FirstVisitHook;
+
+    public bool HasVisited => save != null && save.started;
+
+    /// <summary>New game: forget the farm (story data is reset by the caller).</summary>
+    public void ResetAll()
+    {
+        if (BuildController.Instance != null) BuildController.Instance.Close();
+        active = false;
+        storyStash = null;
+        level = null;
+        placedObjects.Clear();
+        PlayerPrefs.DeleteKey(SaveKey);
+        PlayerPrefs.DeleteKey(ModeKey);
+        PlayerPrefs.DeleteKey(FarmNameKey);
+        PlayerPrefs.Save();
+        LoadSave();
+        FarmNameChanged?.Invoke();
+    }
+
     // ---------------- mode switching ----------------
 
     public void Enter()
@@ -710,7 +755,7 @@ public class FreeFarmManager : MonoBehaviour
         foreach (Transform pad in padsRoot)
         {
             Vector3 p = pad.position;
-            yield return Rect.MinMaxRect(p.x - 1.5f, p.z - 1.5f, p.x + 1.5f, p.z + 1.5f);
+            yield return Rect.MinMaxRect(p.x - 2.2f, p.z - 2.2f, p.x + 2.2f, p.z + 2.2f);
         }
     }
 
@@ -737,6 +782,7 @@ public class FreeFarmManager : MonoBehaviour
     /// <summary>Checks a footprint: on owned land, off the base stations/paths, clear of other builds.</summary>
     public bool IsPlacementValid(BuildItem item, Vector3 pos, int rot, PlacedObject ignore)
     {
+        if (IsUpgradePad(item) && FindPadTarget(item, pos, ignore) == null) return false;
         Rect fp = FootprintAt(item, pos, rot);
         for (int i = 0; i <= 2; i++)
             for (int j = 0; j <= 2; j++)
@@ -783,8 +829,84 @@ public class FreeFarmManager : MonoBehaviour
         po.transform.SetPositionAndRotation(new Vector3(pos.x, 0f, pos.z), Quaternion.Euler(0f, rot * 90f, 0f));
         po.Rotation = rot;
         po.RefreshFootprint();
+        LinkPad(po);
         RefreshDecor();
         AfterChange();
+    }
+
+    // ---------------- upgrade pads (stock / crop plot) ----------------
+
+    private readonly Dictionary<BuildItem, int> padKind = new Dictionary<BuildItem, int>();
+    public const float PadReach = 6.5f;
+
+    /// <summary>0 = not a pad, 1 = stock upgrade, 2 = crop plot upgrade.</summary>
+    public int PadKind(BuildItem item)
+    {
+        if (item == null || item.prefab == null) return 0;
+        if (!padKind.TryGetValue(item, out int k))
+        {
+            k = item.prefab.GetComponentInChildren<StockUpgradeArea>(true) != null ? 1
+              : item.prefab.GetComponentInChildren<FieldUpgradeArea>(true) != null ? 2 : 0;
+            padKind[item] = k;
+        }
+        return k;
+    }
+
+    public bool IsUpgradePad(BuildItem item) => PadKind(item) != 0;
+
+    private bool IsLinked(Component target, PlacedObject ignore)
+    {
+        foreach (var po in placedObjects.Values)
+            if (po != null && po != ignore && po.LinkTarget == target) return true;
+        return false;
+    }
+
+    /// <summary>The closest stock or upgradable crop plot within reach that has no upgrade pad yet.</summary>
+    public Component FindPadTarget(BuildItem item, Vector3 pos, PlacedObject ignore)
+    {
+        if (level == null) return null;
+        int kind = PadKind(item);
+        Component best = null; float bestD = PadReach;
+        Vector2 p = new Vector2(pos.x, pos.z);
+        if (kind == 1)
+        {
+            foreach (StockArea s in level.stockAreas)
+            {
+                if (s == null || IsLinked(s, ignore)) continue;
+                Vector3 c = s.fillPoint != null ? s.fillPoint.position : s.transform.position;
+                float d = Vector2.Distance(p, new Vector2(c.x, c.z));
+                if (d < bestD) { bestD = d; best = s; }
+            }
+        }
+        else if (kind == 2)
+        {
+            foreach (Field f in level.fields)
+            {
+                if (f == null || f.cropAreas.Count == 0 || f.cropAreas[0].dirtPoints.Count <= 4 || IsLinked(f, ignore)) continue;
+                Transform root = f.cropAreas[0].areaRoot != null ? f.cropAreas[0].areaRoot : f.transform;
+                Vector3 c = root.position;
+                PlacedObject owner = f.GetComponentInParent<PlacedObject>();
+                if (owner != null) c = new Vector3(owner.Footprint.center.x, 0f, owner.Footprint.center.y);
+                float d = Vector2.Distance(p, new Vector2(c.x, c.z));
+                if (d < bestD) { bestD = d; best = f; }
+            }
+        }
+        return best;
+    }
+
+    private void LinkPad(PlacedObject po)
+    {
+        if (!IsUpgradePad(po.Item)) return;
+        Component target = FindPadTarget(po.Item, po.transform.position, po);
+        po.LinkTarget = target;
+        if (target is StockArea stock)
+        {
+            foreach (StockUpgradeArea su in po.GetComponentsInChildren<StockUpgradeArea>(true)) su.SetTarget(stock);
+        }
+        else if (target is Field field)
+        {
+            foreach (FieldUpgradeArea fu in po.GetComponentsInChildren<FieldUpgradeArea>(true)) fu.SetTarget(field, field.cropAreas[0]);
+        }
     }
 
     public const float RefundShare = 0.75f;
@@ -794,6 +916,18 @@ public class FreeFarmManager : MonoBehaviour
     {
         if (po == null) return;
         int refund = SellValue(po);
+        // An upgrade pad goes with the stock / plot it upgrades.
+        Component[] targets = { po.GetComponentInChildren<StockArea>(true), po.GetComponentInChildren<Field>(true) };
+        var pads = new List<PlacedObject>();
+        foreach (var other in placedObjects.Values)
+            if (other != null && other != po && other.LinkTarget != null && Array.IndexOf(targets, other.LinkTarget) >= 0) pads.Add(other);
+        foreach (var pad in pads)
+        {
+            refund += SellValue(pad);
+            save.placed.RemoveAll(x => x.uid == pad.Uid);
+            placedObjects.Remove(pad.Uid);
+            Destroy(pad.gameObject);
+        }
         save.placed.RemoveAll(x => x.uid == po.Uid);
         placedObjects.Remove(po.Uid);
         Unregister(po.gameObject);
@@ -826,6 +960,7 @@ public class FreeFarmManager : MonoBehaviour
         po.Free = p.free;
         placedObjects[p.uid] = po;
         Register(go, p.uid);
+        LinkPad(po);
         if (animate) RefreshDecor();
 
         if (animate)

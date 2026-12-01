@@ -21,6 +21,13 @@ public class CustomerAI : MonoBehaviour
     [HideInInspector] public CustomerState currentState = CustomerState.WalkingToQueue;
 
     private float maxPatience = 60f;
+    private float startPatience = 60f;
+
+    // Free Farm customer happiness (CustomerMood) tunes these; 1 in the story levels.
+    public static float PatienceMultiplier = 1f;
+    public static float RewardMultiplier = 1f;
+    /// <summary>Raised when a customer walks off: served or not, and how much patience was left (0..1).</summary>
+    public static event System.Action<bool, float> CustomerLeft;
     private float currentPatience;
     private int cashReward = 0;
 
@@ -77,7 +84,8 @@ public class CustomerAI : MonoBehaviour
         }
 
         UpdateHeadUI();
-        currentPatience = maxPatience;
+        startPatience = maxPatience * Mathf.Max(0.2f, PatienceMultiplier);
+        currentPatience = startPatience;
 
         if (headText != null && headText.transform.parent != null)
         {
@@ -172,7 +180,7 @@ public class CustomerAI : MonoBehaviour
             {
                 req.amount--;
                 UpdateHeadUI();
-                currentPatience = maxPatience;
+                currentPatience = startPatience;
 
                 if (ObjectiveManager.Instance != null)
                 {
@@ -204,8 +212,9 @@ public class CustomerAI : MonoBehaviour
 
             if (UiManager.Instance != null)
             {
-                UiManager.Instance.AddCash(cashReward);
-                UiManager.Instance.AddNotification("+$" + UiManager.FormatMoney(cashReward), Color.green);
+                int pay = Mathf.Max(1, Mathf.RoundToInt(cashReward * RewardMultiplier));
+                UiManager.Instance.AddCash(pay);
+                UiManager.Instance.AddNotification("+$" + UiManager.FormatMoney(pay), Color.green);
             }
         }
     }
@@ -231,6 +240,7 @@ public class CustomerAI : MonoBehaviour
         if (currentState == CustomerState.Leaving) return;
 
         currentState = CustomerState.Leaving;
+        CustomerLeft?.Invoke(isSatisfied, startPatience > 0f ? Mathf.Clamp01(currentPatience / startPatience) : 0f);
 
         if (headText != null)
         {

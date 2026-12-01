@@ -45,6 +45,13 @@ public class FieldUpgradeArea : MonoBehaviour, IInteractableArea
         }
     }
 
+    /// <summary>Free Farm: a stand-alone upgrade pad placed next to a crop plot.</summary>
+    public void SetTarget(Field field, Field.CropArea area)
+    {
+        targetFieldManager = field;
+        myCropArea = area;
+    }
+
     private void Start()
     {
         if (LevelManager.Instance != null && LevelManager.Instance.CurrentLevelConfig != null)
@@ -74,7 +81,7 @@ public class FieldUpgradeArea : MonoBehaviour, IInteractableArea
             fillCircleImage.color = Color.white;
         }
 
-        if (targetFieldManager != null)
+        if (targetFieldManager != null && myCropArea == null)
         {
             myCropArea = targetFieldManager.GetCropAreaByUpgradeArea(this.transform);
         }

@@ -61,6 +61,16 @@ public class UiSkin : ScriptableObject
     public Sprite iconUpgrade;
     public Sprite iconTree;
     public Sprite iconBarrel;
+    public Sprite iconSmile;
+    public Sprite iconMeh;
+    public Sprite iconSad;
+    public Sprite iconBench;
+    public Sprite iconBadge;
+    public Sprite iconFlyer;
+    public Sprite iconSamples;
+    public Sprite iconTreat;
+    public Sprite iconMusic;
+    public Sprite iconPerk;
     public Texture cashIcon;
     public Sprite iconCash;
 

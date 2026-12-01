@@ -8,6 +8,8 @@ public class PlacedObject : MonoBehaviour
     public int Rotation { get; set; }
     /// <summary>Came with the land (trees, flowers): removing it gives no money back.</summary>
     public bool Free { get; set; }
+    /// <summary>Upgrade pads: the stock (StockArea) or crop plot (Field) this pad upgrades.</summary>
+    public Component LinkTarget { get; set; }
     public Rect Footprint { get; private set; }
 
     public void Init(BuildItem item, int uid, int rotation)

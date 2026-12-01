@@ -37,6 +37,12 @@ public class StockUpgradeArea : MonoBehaviour, IInteractableArea
         }
     }
 
+    /// <summary>Free Farm: a stand-alone upgrade pad placed next to a stock.</summary>
+    public void SetTarget(StockArea stock)
+    {
+        targetStockArea = stock;
+    }
+
     private void Start()
     {
         if (fillCircleImage != null)

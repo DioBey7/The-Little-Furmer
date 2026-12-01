@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum BuildCategory { Crops, Stocks, Shops, Helpers, Nature, Props, Upgrades }
+public enum BuildCategory { Crops, Stocks, Shops, Helpers, Nature, Props, Upgrades, Perks }
 
 [System.Serializable]
 public class BuildItem

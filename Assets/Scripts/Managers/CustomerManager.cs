@@ -55,7 +55,6 @@ public class CustomerManager : MonoBehaviour
 
     private IEnumerator CustomerSpawnRoutine()
     {
-        WaitForSeconds wait = new WaitForSeconds(spawnInterval);
 
         while (true)
         {
@@ -65,7 +64,8 @@ public class CustomerManager : MonoBehaviour
             {
                 SpawnCustomer();
             }
-            yield return wait;
+            // Read every loop: Free Farm happiness changes how often customers come.
+            yield return new WaitForSeconds(spawnInterval);
         }
     }
 

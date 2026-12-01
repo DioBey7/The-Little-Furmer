@@ -242,6 +242,15 @@ public class ChallengeManager : MonoBehaviour
         dirty = false;
     }
 
+    /// <summary>New game: forget all progress.</summary>
+    public void ResetAll()
+    {
+        data = new SaveData();
+        Evaluate(false);
+        Save();
+        Changed?.Invoke();
+    }
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     /// <summary>Test helper: fills every counter so Level 4 opens.</summary>
     public void DebugCompleteAll()

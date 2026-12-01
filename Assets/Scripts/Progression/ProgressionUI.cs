@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// cozy farm board game style: a trophy button with a "ready to claim" badge, the challenges
 /// board with the Level 4 card, completion toasts, and the Free Farm build tray.
 /// </summary>
-public class ProgressionUI : MonoBehaviour
+public partial class ProgressionUI : MonoBehaviour
 {
     private UiSkin skin;
     private RectTransform canvasRoot;
@@ -29,7 +29,7 @@ public class ProgressionUI : MonoBehaviour
     private CanvasGroup boardGroup;
     private RectTransform boardPanel;
     private TMP_Text boardCount, boardSub;
-    private Image boardBar;
+    private RectTransform boardBar;
     private readonly List<Row> rows = new List<Row>();
     private TMP_Text farmTitle, farmSub;
     private Button farmButton;
@@ -62,7 +62,7 @@ public class ProgressionUI : MonoBehaviour
         public ChallengeManager.Challenge c;
         public Image star;
         public TMP_Text title, desc, count;
-        public Image fill;
+        public RectTransform fill;
         public Button claim;
         public GameObject pill, done;
         public TMP_Text pillText;
@@ -80,7 +80,7 @@ public class ProgressionUI : MonoBehaviour
     private static readonly (BuildCategory cat, string label)[] Tabs =
     {
         (BuildCategory.Crops, "CROPS"), (BuildCategory.Stocks, "STOCKS"), (BuildCategory.Shops, "SHOPS"),
-        (BuildCategory.Helpers, "HELPERS"), (BuildCategory.Upgrades, "UPGRADES"), (BuildCategory.Nature, "NATURE"), (BuildCategory.Props, "PROPS"),
+        (BuildCategory.Helpers, "HELPERS"), (BuildCategory.Upgrades, "UPGRADES"), (BuildCategory.Perks, "PERKS"), (BuildCategory.Nature, "NATURE"), (BuildCategory.Props, "PROPS"),
     };
 
     private void Start()
@@ -95,7 +95,10 @@ public class ProgressionUI : MonoBehaviour
         BuildHud();
         BuildBoard();
         BuildToast();
+        BuildMoodHud();
         BuildBuildMode();
+        BuildMainMenuExtras();
+        FreeFarmManager.FarmNameChanged += OnFarmNameChanged;
 
         if (ChallengeManager.Instance != null)
         {
@@ -126,13 +129,47 @@ public class ProgressionUI : MonoBehaviour
         if (BuildController.Instance != null) BuildController.Instance.StateChanged -= RefreshBuildMode;
         if (FreeFarmManager.Instance != null) FreeFarmManager.Instance.Changed -= RefreshCards;
         if (LevelManager.Instance != null) LevelManager.Instance.OnLevelStarted -= OnLevelStarted;
+        FreeFarmManager.FarmNameChanged -= OnFarmNameChanged;
+    }
+
+    private void OnFarmNameChanged()
+    {
+        if (FreeFarmManager.IsActive && UiManager.Instance != null) UiManager.Instance.UpdateLevelText(FreeFarmManager.LevelIndex + 1);
+        RefreshBoard();
+    }
+
+    // Progress bars: a sliced rounded track with a sliced fill whose right edge moves (no squashed caps).
+    private RectTransform MakeBar(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color fillColor)
+    {
+        Image track = UiKit.Image(parent, name, skin.barBackground, Color.white, true);
+        track.pixelsPerUnitMultiplier = 120f / size.y;
+        track.rectTransform.Place(anchor, pivot, pos, size);
+        Image fill = UiKit.Image(track.transform, "Fill", skin.barFill, fillColor, true);
+        fill.pixelsPerUnitMultiplier = 120f / (size.y - 6f);
+        RectTransform f = fill.rectTransform;
+        f.anchorMin = new Vector2(0f, 0f); f.anchorMax = new Vector2(0f, 1f); f.pivot = new Vector2(0f, 0.5f);
+        f.offsetMin = new Vector2(3f, 3f); f.offsetMax = new Vector2(3f, -3f);
+        return f;
+    }
+
+    private static void SetBar(RectTransform fill, float value)
+    {
+        if (fill == null) return;
+        value = Mathf.Clamp01(value);
+        RectTransform track = (RectTransform)fill.parent;
+        float inner = track.rect.width - 6f;
+        float minW = Mathf.Min(inner, track.rect.height); // keeps the rounded caps whole
+        fill.gameObject.SetActive(value > 0.001f);
+        fill.anchorMax = new Vector2(0f, 1f);
+        fill.sizeDelta = new Vector2(Mathf.Max(minW, inner * value), -6f);
     }
 
     private void OnLevelStarted()
     {
-        if (FreeFarmManager.IsActive)
+        if (FreeFarmManager.IsActive && PlayerPrefs.GetInt("LF_FarmIntroSeen", 0) == 0)
         {
-            ShowToast("FREE FARM", "Tap BUILD to place anything. Stand on BUY LAND pads to grow your farm!", skin.iconHammer);
+            PlayerPrefs.SetInt("LF_FarmIntroSeen", 1);
+            ShowToast(FreeFarmManager.DisplayName, "Tap BUILD to build. Stand on BUY LAND pads to grow.", skin.iconHammer);
         }
         RefreshBoard();
         RefreshBuildMode();
@@ -149,6 +186,7 @@ public class ProgressionUI : MonoBehaviour
 
         if (trophyRoot != null && trophyRoot.gameObject.activeSelf != showHud) trophyRoot.gameObject.SetActive(showHud);
         bool showBuild = showHud && FreeFarmManager.IsActive;
+        UpdateMoodHud(showHud, buildOn);
         if (buildButton != null && buildButton.gameObject.activeSelf != showBuild) buildButton.gameObject.SetActive(showBuild);
 
         if (buildOn)
@@ -226,12 +264,7 @@ public class ProgressionUI : MonoBehaviour
         TMP_Text sub = boardSub = UiKit.Text(panel.transform, "Sub", "Finish every challenge to unlock <color=#C9821B>LEVEL 4 · FREE FARM</color>", 32f, UiSkin.Brown, false, TextAlignmentOptions.Left);
         sub.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(52f, -112f), new Vector2(760f, 52f));
 
-        Image track = UiKit.Image(panel.transform, "Track", skin.barBackground, Color.white, true);
-        track.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-220f, -126f), new Vector2(240f, 30f));
-        boardBar = UiKit.Image(track.transform, "Fill", skin.barFill, UiSkin.Leaf, false);
-        boardBar.preserveAspect = false;
-        boardBar.type = UnityEngine.UI.Image.Type.Filled; boardBar.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
-        boardBar.rectTransform.Stretch(4, 4, 4, 4);
+        boardBar = MakeBar(panel.transform, "Track", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-220f, -126f), new Vector2(240f, 30f), UiSkin.Leaf);
         boardCount = UiKit.Text(panel.transform, "Count", "0 / 12", 34f, UiSkin.Brown, false, TextAlignmentOptions.Right);
         boardCount.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-54f, -116f), new Vector2(150f, 52f));
 
@@ -288,12 +321,7 @@ public class ProgressionUI : MonoBehaviour
         r.desc = UiKit.Text(bg.transform, "Desc", c.description, 24f, UiSkin.Muted, false, TextAlignmentOptions.Left);
         r.desc.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(106f, -48f), new Vector2(270f, 32f));
 
-        Image track = UiKit.Image(bg.transform, "Track", skin.barBackground, Color.white, true);
-        track.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(106f, 16f), new Vector2(150f, 22f));
-        r.fill = UiKit.Image(track.transform, "Fill", skin.barFill, UiSkin.Leaf, false);
-        r.fill.preserveAspect = false;
-        r.fill.type = UnityEngine.UI.Image.Type.Filled; r.fill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
-        r.fill.rectTransform.Stretch(3, 3, 3, 3);
+        r.fill = MakeBar(bg.transform, "Track", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(106f, 14f), new Vector2(150f, 26f), UiSkin.Leaf);
         r.count = UiKit.Text(bg.transform, "Count", "0/0", 22f, UiSkin.Muted, false, TextAlignmentOptions.Left);
         r.count.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(264f, 10f), new Vector2(118f, 32f));
 
@@ -328,22 +356,23 @@ public class ProgressionUI : MonoBehaviour
         {
             bool complete = cm.IsComplete(r.c), claimed = cm.IsClaimed(r.c);
             long p = cm.Progress(r.c);
-            r.fill.fillAmount = r.c.target > 0 ? (float)p / r.c.target : 0f;
+            SetBar(r.fill, r.c.target > 0 ? (float)p / r.c.target : 0f);
             string fmt(long v) => r.c.stat == ChallengeManager.Stat.Earned ? "$" + UiManager.FormatMoney((int)v) : UiManager.FormatMoney((int)v);
             r.count.text = fmt(p) + "/" + fmt(r.c.target);
             r.star.color = complete ? Color.white : new Color(0.55f, 0.45f, 0.36f, 0.45f);
             r.claim.gameObject.SetActive(complete && !claimed);
             r.pill.SetActive(!complete);
             r.done.SetActive(claimed);
-            r.fill.color = complete ? UiSkin.Gold : UiSkin.Leaf;
+            r.fill.GetComponent<Image>().color = complete ? UiSkin.Gold : UiSkin.Leaf;
         }
 
         int done = cm.CompletedCount, total = cm.TotalCount;
         boardCount.text = done + " / " + total;
-        boardBar.fillAmount = total > 0 ? (float)done / total : 0f;
+        SetBar(boardBar, total > 0 ? (float)done / total : 0f);
 
         bool unlocked = FreeFarmManager.IsUnlocked;
         bool inFarm = FreeFarmManager.IsActive;
+        farmTitle.text = "LEVEL 4 · " + FreeFarmManager.DisplayName;
         farmLock.gameObject.SetActive(!unlocked);
         farmButton.interactable = unlocked;
         if (!unlocked)
@@ -429,6 +458,11 @@ public class ProgressionUI : MonoBehaviour
         Time.timeScale = 1f;
         BuildController.SetPlayerControl(true);
         if (FreeFarmManager.IsActive) ff.ExitToStory();
+        else if (!ff.HasVisited && FreeFarmManager.FirstVisitHook != null)
+        {
+            // The Level 4 cutscene plays, names the farm, then opens it.
+            FreeFarmManager.FirstVisitHook(() => { if (!FreeFarmManager.IsActive) ff.Enter(); });
+        }
         else { UiSkin.Play(skin.sfxUnlock); ff.Enter(); }
     }
 
@@ -437,15 +471,16 @@ public class ProgressionUI : MonoBehaviour
     private void BuildToast()
     {
         Image bg = UiKit.Image(canvasRoot, "ProgressToast", skin.titleBar, Color.white, true);
-        toast = bg.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -196f), new Vector2(720f, 130f));
+        // Small and short: it slides in under the level bar and gets out of the way.
+        toast = bg.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -186f), new Vector2(520f, 84f));
         toastGroup = bg.gameObject.AddComponent<CanvasGroup>();
         toastGroup.blocksRaycasts = false;
         toastIcon = UiKit.Image(bg.transform, "Icon", skin.iconStar, Color.white, false);
-        toastIcon.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(22f, 4f), new Vector2(96f, 96f));
-        toastTitle = UiKit.Text(bg.transform, "Title", "", 40f, UiSkin.Gold, true, TextAlignmentOptions.Left);
-        toastTitle.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(134f, -12f), new Vector2(560f, 50f));
-        toastBody = UiKit.Text(bg.transform, "Body", "", 28f, UiSkin.Cream, false, TextAlignmentOptions.TopLeft);
-        toastBody.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(134f, -62f), new Vector2(560f, 60f));
+        toastIcon.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 2f), new Vector2(60f, 60f));
+        toastTitle = UiKit.Text(bg.transform, "Title", "", 28f, UiSkin.Gold, true, TextAlignmentOptions.Left);
+        toastTitle.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(88f, -8f), new Vector2(416f, 34f));
+        toastBody = UiKit.Text(bg.transform, "Body", "", 21f, UiSkin.Cream, false, TextAlignmentOptions.TopLeft);
+        toastBody.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(88f, -42f), new Vector2(416f, 34f));
         bg.gameObject.SetActive(false);
     }
 
@@ -468,22 +503,38 @@ public class ProgressionUI : MonoBehaviour
         // Never cover the challenges board.
         if (board != null && board.activeSelf) toast.SetSiblingIndex(board.transform.GetSiblingIndex());
         // Below the build hint when it is showing.
-        toast.anchoredPosition = new Vector2(0f, hint != null && hint.gameObject.activeSelf ? -292f : -196f);
+        float y = hint != null && hint.gameObject.activeSelf ? -238f : -186f;
         toast.DOKill();
         toastGroup.DOKill();
-        toast.localScale = Vector3.one * 0.6f;
+        toast.localScale = Vector3.one;
+        toast.anchoredPosition = new Vector2(0f, y + 40f);
         toastGroup.alpha = 0f;
         DOTween.Sequence().SetUpdate(true).SetTarget(toast)
-            .Append(toast.DOScale(1f, 0.35f).SetEase(Ease.OutBack))
-            .Join(toastGroup.DOFade(1f, 0.2f))
-            .AppendInterval(3.2f)
-            .Append(toastGroup.DOFade(0f, 0.35f))
+            .Append(toast.DOAnchorPosY(y, 0.3f).SetEase(Ease.OutCubic))
+            .Join(toastGroup.DOFade(1f, 0.25f))
+            .AppendInterval(2.2f)
+            .Append(toastGroup.DOFade(0f, 0.3f))
             .OnComplete(NextToast);
     }
 
+    private readonly List<ChallengeManager.Challenge> pendingDone = new List<ChallengeManager.Challenge>();
+
     private void OnChallengeCompleted(ChallengeManager.Challenge c)
     {
-        ShowToast("CHALLENGE COMPLETE!", c.title + "  ·  tap GOALS to claim $" + UiManager.FormatMoney(c.reward), skin.iconTrophy);
+        // Several at once become one small note instead of a stack of banners.
+        pendingDone.Add(c);
+        CancelInvoke(nameof(FlushChallengeToast));
+        Invoke(nameof(FlushChallengeToast), 0.4f);
+    }
+
+    private void FlushChallengeToast()
+    {
+        if (pendingDone.Count == 0) return;
+        if (pendingDone.Count == 1)
+            ShowToast("CHALLENGE COMPLETE!", pendingDone[0].title + " · claim it in GOALS", skin.iconTrophy);
+        else
+            ShowToast(pendingDone.Count + " CHALLENGES DONE!", "Claim your rewards in GOALS", skin.iconTrophy);
+        pendingDone.Clear();
         UiSkin.Play(skin.sfxChallenge);
     }
 
@@ -499,9 +550,9 @@ public class ProgressionUI : MonoBehaviour
     {
         // Hint banner.
         Image h = UiKit.Image(canvasRoot, "BuildHint", skin.titleBar, Color.white, true);
-        hint = h.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -196f), new Vector2(980f, 84f));
-        hintText = UiKit.Text(h.transform, "Text", "", 30f, UiSkin.Cream, false);
-        hintText.rectTransform.Stretch(24, 24, 8, 14);
+        hint = h.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -178f), new Vector2(860f, 54f));
+        hintText = UiKit.Text(h.transform, "Text", "", 24f, UiSkin.Cream, false);
+        hintText.rectTransform.Stretch(18, 18, 4, 9);
         hint.gameObject.SetActive(false);
 
         // Tray with tabs and cards.
@@ -518,7 +569,7 @@ public class ProgressionUI : MonoBehaviour
         foreach (var (cat, label) in Tabs)
         {
             BuildCategory c = cat;
-            Button b = UiKit.Button(tabRow, "Tab_" + label, skin.buttonGray, new Vector2(212f, 80f), label, 28f, TabIcon(cat), () => SelectTab(c));
+            Button b = UiKit.Button(tabRow, "Tab_" + label, skin.buttonGray, new Vector2(192f, 78f), label, 26f, TabIcon(cat), () => SelectTab(c));
             tabButtons.Add(b);
         }
 
@@ -570,6 +621,7 @@ public class ProgressionUI : MonoBehaviour
             case BuildCategory.Shops: return skin.iconShop;
             case BuildCategory.Helpers: return skin.iconHome;
             case BuildCategory.Upgrades: return skin.iconUpgrade;
+            case BuildCategory.Perks: return skin.iconSmile;
             case BuildCategory.Nature: return skin.iconTree;
             default: return skin.iconBarrel;
         }
@@ -610,6 +662,7 @@ public class ProgressionUI : MonoBehaviour
         for (int i = 0; i < tabButtons.Count; i++)
             UiKit.SetSprite(tabButtons[i], Tabs[i].cat == c ? skin.buttonYellow : skin.buttonGray);
         foreach (Card card in cards) card.button.gameObject.SetActive(card.item.category == c);
+        foreach (PerkCard pc in perkCards) pc.button.gameObject.SetActive(c == BuildCategory.Perks);
         if (cardScroll != null) cardScroll.horizontalNormalizedPosition = 0f;
         RefreshCards();
     }
@@ -618,6 +671,7 @@ public class ProgressionUI : MonoBehaviour
     {
         FreeFarmManager ff = FreeFarmManager.Instance;
         if (ff == null) return;
+        RefreshPerkCards();
         int cash = ff.Cash;
         foreach (Card card in cards)
         {
@@ -680,7 +734,12 @@ public class ProgressionUI : MonoBehaviour
         switch (m)
         {
             case BuildController.Mode.Browse: hintText.text = "PICK AN ITEM  ·  DRAG TO LOOK AROUND  ·  TAP A BUILDING TO EDIT"; break;
-            case BuildController.Mode.Place: hintText.text = "TAP THE GROUND TO AIM  ·  TURN TO ROTATE  ·  GREEN MEANS IT FITS"; break;
+            case BuildController.Mode.Place:
+                int pad = FreeFarmManager.Instance != null ? FreeFarmManager.Instance.PadKind(bc.PendingItem) : 0;
+                hintText.text = pad == 1 ? "PUT IT NEXT TO A STOCK THAT HAS NO UPGRADE PAD YET"
+                              : pad == 2 ? "PUT IT NEXT TO A 9-HOLE CROP PLOT THAT HAS NO UPGRADE PAD YET"
+                              : "TAP THE GROUND TO AIM  ·  TURN TO ROTATE  ·  GREEN MEANS IT FITS";
+                break;
             case BuildController.Mode.Move: hintText.text = "DRAG THE MAP OR TAP THE GROUND TO MOVE IT"; break;
             case BuildController.Mode.Selected: hintText.text = bc.Selected != null && bc.Selected.Item != null ? bc.Selected.Item.title.ToUpperInvariant() + "  ·  MOVE IT, TURN IT OR REMOVE IT" : ""; break;
         }

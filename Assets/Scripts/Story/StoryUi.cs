@@ -6,11 +6,10 @@ public static class StoryUi
 {
     private static readonly Color Wood = new Color32(90, 56, 32, 255);
     private static readonly Color Plate = new Color32(255, 236, 190, 255);
-    private static readonly Color PlateLow = new Color32(196, 226, 140, 255);
 
     /// <summary>
-    /// Grandpa's round portrait badge: wood rim, gold ring, a sunny cream plate with grass at the
-    /// bottom, and his head peeking over it. Returns the badge root (pivot centre, size x size).
+    /// Grandpa's round portrait badge: wood rim, gold ring, a plain cream plate and his face
+    /// filling it. Returns the badge root (pivot centre, size x size).
     /// The returned "Face" child can be animated for talking.
     /// </summary>
     public static RectTransform Medallion(Transform parent, float size, out RectTransform face)
@@ -29,19 +28,14 @@ public static class StoryUi
         Image plate = Img(root, "Plate", a != null ? a.disc : null, Plate);
         Fill(plate.rectTransform, 0.8f, Vector2.zero);
         plate.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-        Image grass = Img(plate.rectTransform, "Grass", a != null ? a.disc : null, PlateLow);
-        grass.rectTransform.anchorMin = grass.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-        grass.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        grass.rectTransform.sizeDelta = new Vector2(size * 1.4f, size * 0.7f);
-        grass.rectTransform.anchoredPosition = new Vector2(0f, -size * 0.12f);
 
         Image portrait = Img(plate.rectTransform, "Face", a != null ? a.portrait : null, Color.white);
         portrait.preserveAspect = true;
         face = portrait.rectTransform;
         face.anchorMin = face.anchorMax = new Vector2(0.5f, 0.5f);
-        face.pivot = new Vector2(0.5f, 0.15f);
-        face.sizeDelta = new Vector2(size * 0.98f, size * 0.98f);
-        face.anchoredPosition = new Vector2(0f, -size * 0.45f);
+        face.pivot = new Vector2(0.5f, 0.5f);
+        face.sizeDelta = new Vector2(size * 0.9f, size * 0.9f);
+        face.anchoredPosition = new Vector2(0f, -size * 0.02f);
         return root;
     }
 

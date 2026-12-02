@@ -45,10 +45,13 @@ public static class GrandpaBuilder
         AssetDatabase.DeleteAsset(ArtDir + "/GrandpaMouse.controller");
         var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ctrlPath);
         if (ctrl == null) ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+        var layers = ctrl.layers;
+        layers[0].iKPass = true;   // GrandpaActor looks at the player and waves through IK
+        ctrl.layers = layers;
         var sm = ctrl.layers[0].stateMachine;
         foreach (var cs in sm.states.ToArray()) sm.RemoveState(cs.state);
-        AddState(sm, "Idle", "Assets/Animations/AI Animations/Ch19_nonPBR@Breathing Idle.fbx", 1f, true);
-        AddState(sm, "Walk", "Assets/Animations/AI Animations/Ch19_nonPBR@Walking.fbx", 0.78f, false);
+        AddState(sm, "Idle", "Assets/Animations/CustomerAI Animations/The Boss@Idle.fbx", 0.85f, true);
+        AddState(sm, "Walk", "Assets/Animations/CustomerAI Animations/The Boss@Walking.fbx", 1.15f, false);
         AddState(sm, "Happy", Fbx, 1f, false);
 
         // ---------- model ----------
@@ -171,6 +174,17 @@ public static class GrandpaBuilder
         a.proudJingle = C("Assets/Audios/Cozy/jingles_PIZZI07.ogg");
         a.nameJingle = C("Assets/Audios/Cozy/jingles_PIZZI16.ogg");
         a.dice = C("Assets/Audios/Cozy/impactWood_light_001.ogg");
+        a.irisClose = C("Assets/SlimUI/Modern Menu 1/Audio/Clicks/SFX_Click_Whoosh.mp3");
+        a.irisOpen = null;
+        a.titleSting = C("Assets/Audios/Cozy/impactWood_light_001.ogg");
+        a.sparkle = C("Assets/Casual Game Sounds U6/CasualGameSounds/DM-CGS-33.wav");
+        a.hello = C("Assets/Casual Game Sounds U6/CasualGameSounds/DM-CGS-18.wav");
+        a.music = C("Assets/Audios/Music/etirwer_loop.ogg");
+        string matPath = Dir + "/Resources/LF_IrisMat.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        var sh = AssetDatabase.LoadAssetAtPath<Shader>(Dir + "/Resources/LF_Iris.shader");
+        if (mat == null && sh != null) { mat = new Material(sh); AssetDatabase.CreateAsset(mat, matPath); }
+        a.irisMaterial = mat;
         EditorUtility.SetDirty(a);
         AssetDatabase.SaveAssets();
         return "story assets ok portrait=" + (a.portrait != null) + " grandpa=" + (a.grandpa != null);
@@ -409,7 +423,7 @@ public static class GrandpaBuilder
     [MenuItem("Tools/Little Furmer/Render Grandpa Portrait")]
     public static string RenderPortrait()
     {
-        var tex = RenderShot(180f - 14f, true, 1.0f, 512, "Assets/Animations/AI Animations/Ch19_nonPBR@Breathing Idle.fbx", 0.6f, true);
+        var tex = RenderShot(180f - 10f, true, 0.92f, 512, "Assets/Animations/CustomerAI Animations/The Boss@Idle.fbx", 0.6f, true);
         File.WriteAllBytes(PortraitPath, tex.EncodeToPNG());
         Object.DestroyImmediate(tex);
         AssetDatabase.ImportAsset(PortraitPath);
@@ -459,7 +473,7 @@ public static class GrandpaBuilder
         Bounds b = new Bounds(go.transform.position, Vector3.zero);
         foreach (var r in go.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
         float h = b.size.y;
-        Vector3 focus = headOnly ? head.position + Vector3.up * h * 0.15f : b.center;
+        Vector3 focus = headOnly ? head.position + Vector3.up * h * 0.12f : b.center;
         float dist = (headOnly ? h * 1.3f : h * 2.9f) / zoom;
 
         var camGo = new GameObject("ShotCam");

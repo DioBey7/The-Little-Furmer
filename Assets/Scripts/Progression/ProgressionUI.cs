@@ -652,11 +652,23 @@ public partial class ProgressionUI : MonoBehaviour
     {
         if (currentTab != c && tray != null && tray.gameObject.activeInHierarchy) UiSkin.Play(skin.sfxTab);
         currentTab = c;
+        HidePerkTip(null);
         for (int i = 0; i < tabButtons.Count; i++)
             UiKit.SetSprite(tabButtons[i], Tabs[i].cat == c ? skin.buttonYellow : skin.buttonGray);
         foreach (Card card in cards) card.button.gameObject.SetActive(card.item.category == c);
         foreach (PerkCard pc in perkCards) pc.button.gameObject.SetActive(c == BuildCategory.Perks);
         if (cardScroll != null) cardScroll.horizontalNormalizedPosition = 0f;
+        if (tray != null && tray.gameObject.activeInHierarchy)
+        {
+            int k = 0;
+            foreach (Transform card in cardContent)
+            {
+                if (!card.gameObject.activeSelf) continue;
+                card.DOKill(true);
+                card.localScale = Vector3.one * 0.8f;
+                card.DOScale(1f, 0.22f).SetEase(Ease.OutBack).SetDelay(k++ * 0.03f).SetUpdate(true);
+            }
+        }
         RefreshCards();
     }
 
@@ -698,6 +710,24 @@ public partial class ProgressionUI : MonoBehaviour
         if (pad != 0) ShowToast(card.item.title.ToUpperInvariant(), pad == 1 ? "Place it next to a stock without an upgrade pad." : "Place it next to a 9-hole crop plot without an upgrade pad.", card.item.icon);
     }
 
+    // The build tray slides up and its cards pop in one after another.
+    private void AnimateTrayIn()
+    {
+        tray.DOKill();
+        Vector2 home = new Vector2(tray.anchoredPosition.x, 18f);
+        tray.anchoredPosition = home - new Vector2(0f, 360f);
+        tray.DOAnchorPos(home, 0.32f).SetEase(Ease.OutBack, 0.8f).SetUpdate(true);
+        int i = 0;
+        foreach (Transform card in cardContent)
+        {
+            if (!card.gameObject.activeSelf) continue;
+            card.DOKill(true);
+            card.localScale = Vector3.one * 0.6f;
+            card.DOScale(1f, 0.28f).SetEase(Ease.OutBack).SetDelay(0.12f + i * 0.035f).SetUpdate(true);
+            i++;
+        }
+    }
+
     private void OpenBuild()
     {
         if (BuildController.Instance != null) BuildController.Instance.Open();
@@ -715,7 +745,10 @@ public partial class ProgressionUI : MonoBehaviour
         BuildController.Mode m = bc.CurrentMode;
         bool on = m != BuildController.Mode.Off;
 
+        bool trayWas = tray.gameObject.activeSelf;
         tray.gameObject.SetActive(m == BuildController.Mode.Browse);
+        if (!trayWas && tray.gameObject.activeSelf) AnimateTrayIn();
+        if (!tray.gameObject.activeSelf) HidePerkTip(null);
         // No hint banner in build mode: the Level 4 tutorial explains building instead.
         hint.gameObject.SetActive(false);
         actionBar.gameObject.SetActive(m == BuildController.Mode.Place || m == BuildController.Mode.Move || m == BuildController.Mode.Selected);

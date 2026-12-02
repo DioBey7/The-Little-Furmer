@@ -24,7 +24,7 @@ public class LandPad : MonoBehaviour, IInteractableArea
     public void Setup(int c, int r, int cost)
     {
         col = c; row = r; price = cost; paid = 0;
-        if (nameText != null) nameText.text = "<size=80%>NEW LAND</size>\n<size=120%><color=#FFEB3B>BUY</color></size>";
+        if (nameText != null) nameText.text = "<color=#FFEB3B>BUY</color> LAND"; // one line: the name plate is sized for one
         Refresh();
         if (fillImage != null) fillImage.fillAmount = 0f;
         if (lockIcon != null)

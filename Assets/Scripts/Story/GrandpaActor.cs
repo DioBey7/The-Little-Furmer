@@ -1,22 +1,25 @@
 using UnityEngine;
 
 /// <summary>
-/// Makes Grandpa Whiskers move like an old mouse on top of his idle / walk clips: a gentle
-/// stoop, a slow head bob and nods while he talks, a waving arm, a little chuckle bounce and
-/// a cane tap. Everything is layered on the animated bones in LateUpdate and blended by weights,
-/// so it never fights the Animator.
+/// Brings Grandpa Whiskers to life on top of his idle / walk clips, using the Animator's own IK:
+/// he looks at whoever he talks to (head and a little body), bobs and nods while talking, waves
+/// with his free paw, chuckles, and keeps a gentle old-man stoop. His cane always points at the
+/// ground. Walking uses the clip's root motion, so his feet never slide.
 /// </summary>
 [DisallowMultipleComponent]
 public class GrandpaActor : MonoBehaviour
 {
-    [Range(0f, 25f)] public float stoop = 11f;      // degrees the back bends forward
+    [Range(0f, 25f)] public float stoop = 7f;       // degrees the back bends forward
     public bool talking;
     public bool waving;
     public bool walking;
+    public Vector3? lookAt;                          // world point he looks at (null: straight ahead)
 
     private Animator anim;
     private Transform spine, chest, neck, head, lArm, lFore, lHand, rArm;
-    private float talkW, waveW, chuckleT = -1f, nodT = -1f, walkW;
+    private Transform cane;
+    private float talkW, waveW, chuckleT = -1f, nodT = -1f, walkW, lookW;
+    private Vector3 lookSmoothed;
     private float seed;
     private int spawnFrame;
 
@@ -38,6 +41,7 @@ public class GrandpaActor : MonoBehaviour
         }
         seed = Random.value * 10f;
         spawnFrame = Time.frameCount;
+        foreach (Transform t in GetComponentsInChildren<Transform>(true)) if (t.name == "Cane") cane = t;
     }
 
     /// <summary>A short "ho ho" bounce of the shoulders and head.</summary>
@@ -119,66 +123,68 @@ public class GrandpaActor : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        float dt = Time.unscaledDeltaTime;
+        talkW = Mathf.MoveTowards(talkW, talking ? 1f : 0f, dt * 4f);
+        waveW = Mathf.MoveTowards(waveW, waving ? 1f : 0f, dt * 2.5f);
+        walkW = Mathf.MoveTowards(walkW, walking ? 1f : 0f, dt * 3f);
+        lookW = Mathf.MoveTowards(lookW, lookAt.HasValue && !walking ? 1f : 0f, dt * 2f);
+        if (lookAt.HasValue) lookSmoothed = lookSmoothed == Vector3.zero ? lookAt.Value : Vector3.Lerp(lookSmoothed, lookAt.Value, dt * 6f);
+        if (nodT >= 0f) { nodT += dt; if (nodT > 0.8f) nodT = -1f; }
+        if (chuckleT >= 0f) { chuckleT += dt; if (chuckleT > 0.9f) chuckleT = -1f; }
+    }
+
+    private void OnAnimatorIK(int layerIndex)
+    {
+        if (anim == null || head == null) return;
+        float t = Time.unscaledTime + seed;
+        Vector3 up = transform.up, fwd = transform.forward, side = -transform.right;
+        float s = transform.lossyScale.y;
+
+        // Look at the listener; talking bobs the gaze, a nod dips it.
+        Vector3 basis = lookW > 0f ? lookSmoothed : head.position + fwd * 3f;
+        float bob = (Mathf.Sin(t * 7.5f) * 0.06f + Mathf.Sin(t * 4.3f) * 0.04f) * talkW;
+        float nod = nodT >= 0f ? -Mathf.Sin(Mathf.Clamp01(nodT / 0.8f) * Mathf.PI) * 0.45f : 0f;
+        float chuckle = chuckleT >= 0f ? Mathf.Sin(chuckleT * 24f) * 0.08f * (1f - chuckleT / 0.9f) : 0f;
+        Vector3 target = basis + up * (bob + nod + chuckle) * s + transform.right * Mathf.Sin(t * 0.7f) * 0.12f * s;
+        anim.SetLookAtWeight(Mathf.Max(lookW, 0.35f), 0.12f, 0.75f, 0f, 0.6f);
+        anim.SetLookAtPosition(target);
+
+        // Wave hello / goodbye with the free paw, hand up beside the head, swinging side to side.
+        if (waveW > 0.001f && lArm != null)
+        {
+            float w = Mathf.SmoothStep(0f, 1f, waveW);
+            Vector3 shoulder = lArm.position;
+            Vector3 hand = shoulder + up * 0.55f * s + side * (0.22f + Mathf.Sin(t * 7f) * 0.1f) * s + fwd * 0.16f * s;
+            anim.SetIKPositionWeight(AvatarIKGoal.LeftHand, w);
+            anim.SetIKPosition(AvatarIKGoal.LeftHand, hand);
+            anim.SetIKRotationWeight(AvatarIKGoal.LeftHand, w * 0.8f);
+            anim.SetIKRotation(AvatarIKGoal.LeftHand, Quaternion.LookRotation(fwd, up) * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 7f) * 20f));
+            anim.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, w * 0.6f);
+            anim.SetIKHintPosition(AvatarIKHint.LeftElbow, shoulder + side * 0.35f * s - up * 0.05f * s);
+        }
+        else
+        {
+            anim.SetIKPositionWeight(AvatarIKGoal.LeftHand, 0f);
+            anim.SetIKRotationWeight(AvatarIKGoal.LeftHand, 0f);
+            anim.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, 0f);
+        }
+    }
+
     private void LateUpdate()
     {
         if (anim == null || head == null) return;
         if (!facePlaced && Time.frameCount > spawnFrame + 1) PlaceFace();
-        float dt = Time.unscaledDeltaTime;
-        float t = Time.unscaledTime + seed;
-        talkW = Mathf.MoveTowards(talkW, talking ? 1f : 0f, dt * 4f);
-        waveW = Mathf.MoveTowards(waveW, waving ? 1f : 0f, dt * 3f);
-        walkW = Mathf.MoveTowards(walkW, walking ? 1f : 0f, dt * 3f);
-
         Vector3 right = transform.right;
-        Vector3 fwd = transform.forward;
 
-        // Old-man stoop: lower back and chest lean forward, the head lifts back up to look ahead.
-        float bend = stoop * (1f + walkW * 0.4f);
-        if (spine != null) spine.rotation = Quaternion.AngleAxis(bend * 0.45f, right) * spine.rotation;
-        if (chest != null) chest.rotation = Quaternion.AngleAxis(bend * 0.55f, right) * chest.rotation;
-        if (neck != null) neck.rotation = Quaternion.AngleAxis(-bend * 0.5f, right) * neck.rotation;
+        // Gentle old-man stoop, a little more while walking.
+        float bend = stoop * (1f + walkW * 0.5f);
+        if (spine != null) spine.rotation = Quaternion.AngleAxis(bend * 0.5f, right) * spine.rotation;
+        if (chest != null) chest.rotation = Quaternion.AngleAxis(bend * 0.5f, right) * chest.rotation;
+        if (neck != null) neck.rotation = Quaternion.AngleAxis(-bend * 0.6f, right) * neck.rotation;
 
-        // Head: slow idle sway, lively bobbing while talking.
-        float sway = Mathf.Sin(t * 0.9f) * 3f;
-        float talkBob = (Mathf.Sin(t * 8.5f) * 3.5f + Mathf.Sin(t * 5.3f) * 2f) * talkW;
-        float talkTilt = Mathf.Sin(t * 2.1f) * 5f * talkW;
-        float nod = 0f;
-        if (nodT >= 0f)
-        {
-            nodT += dt;
-            nod = Mathf.Sin(Mathf.Clamp01(nodT / 0.7f) * Mathf.PI) * 14f;
-            if (nodT > 0.7f) nodT = -1f;
-        }
-        head.rotation = Quaternion.AngleAxis(talkBob + nod - bend * 0.25f, right) *
-                        Quaternion.AngleAxis(sway + talkTilt, fwd) * head.rotation;
-
-        // Chuckle: quick shoulder shakes that fade out.
-        if (chuckleT >= 0f)
-        {
-            chuckleT += dt;
-            float k = Mathf.Clamp01(1f - chuckleT / 0.9f);
-            float shake = Mathf.Sin(chuckleT * 28f) * 4f * k;
-            if (chest != null) chest.rotation = Quaternion.AngleAxis(shake, right) * chest.rotation;
-            head.rotation = Quaternion.AngleAxis(-shake * 1.5f - 6f * k, right) * head.rotation;
-            if (chuckleT > 0.9f) chuckleT = -1f;
-        }
-
-        // Wave with the free (left) paw: aim the upper arm out and up, the forearm up, and swing it.
-        if (waveW > 0.001f && lArm != null && lFore != null && lHand != null)
-        {
-            float w = Mathf.SmoothStep(0f, 1f, waveW);
-            Vector3 up = transform.up;
-            Vector3 side = -right;   // the character's left
-            Vector3 armDir = (lFore.position - lArm.position).normalized;
-            Vector3 armWant = (side * 0.55f + up * 0.75f + fwd * 0.25f).normalized;
-            lArm.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(armDir, armWant), w) * lArm.rotation;
-            float swing = Mathf.Sin(t * 8f) * 30f;
-            Vector3 foreDir = (lHand.position - lFore.position).normalized;
-            Vector3 foreWant = Quaternion.AngleAxis(swing, fwd) * (up * 0.9f + side * 0.1f).normalized;
-            lFore.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(foreDir, foreWant), w) * lFore.rotation;
-        }
-
-        // Keep the cane arm close to the body so the stick stays near the ground.
-        if (rArm != null) rArm.rotation = Quaternion.AngleAxis(-8f, fwd) * rArm.rotation;
+        // The cane hangs from the paw and always points at the ground, tip slightly ahead.
+        if (cane != null) cane.rotation = Quaternion.LookRotation(transform.forward, Vector3.up) * Quaternion.Euler(-6f, 0f, 0f);
     }
 }

@@ -86,6 +86,8 @@ public class UiSkin : ScriptableObject
     public AudioClip sfxChallenge;  // challenge completed
     public AudioClip sfxUnlock;     // Level 4 unlocked / entered
     public AudioClip sfxLand;       // land bought
+    public AudioClip sfxSparkle;    // shine after something is built
+    public AudioClip sfxTick;       // light tick: hover, tabs, cards
 
     public static void Play(AudioClip clip, float volume = 1f)
     {

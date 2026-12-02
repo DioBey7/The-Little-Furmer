@@ -34,6 +34,10 @@ public class BuildCatalog : ScriptableObject
     public Material lawnMaterial;
     public Material pathMaterial;
     public Material pathEdgeMaterial;
+    [Header("Build effects (pooled)")]
+    public GameObject fxPlace;      // dust puff when something lands
+    public GameObject fxSparkle;    // little shine on a new build
+    public GameObject fxRemove;     // poof when something is removed
     public Material ghostValidMaterial;
     public Material ghostInvalidMaterial;
 

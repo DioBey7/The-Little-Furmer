@@ -109,6 +109,9 @@ public partial class ProgressionUI
             pc.button.transition = Selectable.Transition.None;
             bg.canvasRenderer.SetColor(Color.white);
             pc.button.onClick.AddListener(() => OnPerk(pc));
+            var hover = bg.gameObject.AddComponent<HoverRelay>();
+            hover.Enter = () => ShowPerkTip(pc);
+            hover.Exit = () => HidePerkTip(pc);
             pc.group = bg.gameObject.AddComponent<CanvasGroup>();
 
             Image icon = UiKit.Image(bg.transform, "Icon", p.icon != null ? p.icon(skin) : skin.iconStar, Color.white, false);
@@ -129,6 +132,77 @@ public partial class ProgressionUI
     }
 
     private static void Text0(TMP_Text t) { t.enableWordWrapping = false; }
+
+    // ---------------- perk info tooltip (mouse hover) ----------------
+
+    private RectTransform perkTip;
+    private TMP_Text perkTipTitle, perkTipBody, perkTipState;
+    private PerkCard tipFor;
+
+    private void EnsurePerkTip()
+    {
+        if (perkTip != null) return;
+        Image bg = UiKit.Image(canvasRoot, "PerkTooltip", skin.panelInner, Color.white, true);
+        perkTip = bg.rectTransform;
+        perkTip.pivot = new Vector2(0.5f, 0f);
+        perkTip.sizeDelta = new Vector2(420f, 176f);
+        Image bar = UiKit.Image(bg.transform, "Title", skin.titleBar, Color.white, true);
+        bar.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(420f, 50f));
+        perkTipTitle = UiKit.Text(bar.transform, "Text", "", 28f, UiSkin.Gold, true);
+        perkTipTitle.rectTransform.Stretch(12, 12, 4, 9);
+        perkTipBody = UiKit.Text(bg.transform, "Body", "", 26f, UiSkin.Brown, false, TextAlignmentOptions.Top);
+        perkTipBody.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -58f), new Vector2(392f, 70f));
+        perkTipState = UiKit.Text(bg.transform, "State", "", 22f, UiSkin.Muted, false);
+        perkTipState.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(392f, 32f));
+        var cg = bg.gameObject.AddComponent<CanvasGroup>();
+        cg.blocksRaycasts = false; cg.interactable = false;
+        perkTip.gameObject.SetActive(false);
+    }
+
+    private void ShowPerkTip(PerkCard pc)
+    {
+        CustomerMood m = CustomerMood.Instance;
+        if (m == null || pc == null || !pc.button.gameObject.activeInHierarchy) return;
+        EnsurePerkTip();
+        tipFor = pc;
+        CustomerMood.Perk p = pc.perk;
+        perkTipTitle.text = p.title.ToUpperInvariant();
+        perkTipBody.text = p.description;
+        float left = p.booster ? m.BoostLeft(p.id) : 0f;
+        perkTipState.text = !p.booster ? (m.Has(p.id) ? "Owned · works forever" : "Perk · works forever")
+                          : left > 0f ? "Active · " + Clock(left) + " left"
+                          : p.duration > 0f ? "Booster · lasts " + Mathf.RoundToInt(p.duration / 60f) + " min" : "Booster · works at once";
+
+        // Sit just above the hovered card, kept on screen.
+        RectTransform card = (RectTransform)pc.button.transform;
+        Vector3[] corners = new Vector3[4];
+        card.GetWorldCorners(corners);
+        Vector3 topMid = (corners[1] + corners[2]) * 0.5f;
+        perkTip.SetAsLastSibling();
+        perkTip.position = topMid;
+        perkTip.anchoredPosition += new Vector2(0f, 14f);
+        float half = perkTip.sizeDelta.x * 0.5f, w = canvasRoot.rect.width;
+        Vector2 a = perkTip.anchoredPosition;
+        perkTip.anchorMin = perkTip.anchorMax = new Vector2(0.5f, 0.5f);
+        perkTip.position = topMid;
+        a = perkTip.anchoredPosition + new Vector2(0f, 14f);
+        a.x = Mathf.Clamp(a.x, -w * 0.5f + half + 16f, w * 0.5f - half - 16f);
+        perkTip.anchoredPosition = a;
+
+        perkTip.gameObject.SetActive(true);
+        perkTip.DOKill();
+        perkTip.localScale = Vector3.one * 0.85f;
+        perkTip.DOScale(1f, 0.15f).SetEase(Ease.OutBack).SetUpdate(true);
+        UiSkin.Play(skin.sfxTick, 0.5f);
+    }
+
+    private void HidePerkTip(PerkCard pc)
+    {
+        if (perkTip == null || (pc != null && tipFor != pc)) return;
+        tipFor = null;
+        perkTip.DOKill();
+        perkTip.gameObject.SetActive(false);
+    }
 
     private void RefreshPerkCards()
     {

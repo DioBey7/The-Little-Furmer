@@ -3,6 +3,12 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// The gift box: every few minutes of play a wiggling gift appears in the HUD with a free cash
+/// bonus that grows with the level. No ads or purchases (the itch.io build is free). When the
+/// itch.io link is set, tapping it opens SupportUI's gift card (COLLECT + TIP ON ITCH.IO);
+/// otherwise the gift is paid at once.
+/// </summary>
 public class RewardManager : MonoBehaviour
 {
     public static RewardManager Instance { get; private set; }
@@ -73,7 +79,10 @@ public class RewardManager : MonoBehaviour
     {
         if (!isRewardReady) return;
 
-        GiveReward();
+        // On itch.io the gift opens a card: COLLECT pays it, and a TIP ON ITCH.IO button sits beside it.
+        int amount = RollGiftAmount();
+        if (SupportUI.Instance != null && SupportUI.Instance.CanShowGift) SupportUI.Instance.OpenGift(amount, () => PayGift(amount));
+        else PayGift(amount);
 
         isRewardReady = false;
         if (rewardButton != null)
@@ -89,14 +98,22 @@ public class RewardManager : MonoBehaviour
 
     public void GiveReward()
     {
-        // Scale the gift with the level so it still matters when prices grow (~$275, ~$1.1K, ~$2.5K...).
-        int level = LevelManager.Instance != null ? LevelManager.Instance.CurrentLevelIndex + 1 : 1;
-        int cashAmount = 5 * Random.Range(50, 61) * level * level;
+        PayGift(RollGiftAmount());
+    }
 
+    // Scale the gift with the level so it still matters when prices grow (~$275, ~$1.1K, ~$2.5K...).
+    private static int RollGiftAmount()
+    {
+        int level = LevelManager.Instance != null ? LevelManager.Instance.CurrentLevelIndex + 1 : 1;
+        return 5 * Random.Range(50, 61) * level * level;
+    }
+
+    private void PayGift(int cashAmount)
+    {
         if (UiManager.Instance != null)
         {
             UiManager.Instance.AddCash(cashAmount);
-            UiManager.Instance.AddNotification("+$" + UiManager.FormatMoney(cashAmount) + " REWARD!", Color.yellow);
+            UiManager.Instance.AddNotification("+$" + UiManager.FormatMoney(cashAmount) + " FREE GIFT!", Color.yellow);
         }
 
         if (SoundManager.Instance != null)

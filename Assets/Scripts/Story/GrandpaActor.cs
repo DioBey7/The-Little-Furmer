@@ -3,8 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Brings Grandpa Whiskers to life on top of his idle / walk clips, using the Animator's own IK:
 /// he looks at whoever he talks to (head and a little body), bobs and nods while talking, waves
-/// with his free paw, chuckles, and keeps a gentle old-man stoop. His cane always points at the
-/// ground. Walking uses the clip's root motion, so his feet never slide.
+/// with his free paw, chuckles, and keeps a gentle old-man stoop. The cane stays in his right paw where it is
+/// placed in the prefab, at the prefab's angle.
 /// </summary>
 [DisallowMultipleComponent]
 public class GrandpaActor : MonoBehaviour
@@ -17,10 +17,11 @@ public class GrandpaActor : MonoBehaviour
 
     private Animator anim;
     private Transform spine, chest, neck, head, lArm, lFore, lHand, rArm;
-    private Transform cane;
     private float talkW, waveW, chuckleT = -1f, nodT = -1f, walkW, lookW;
     private Vector3 lookSmoothed;
     private float seed;
+    private Transform cane;
+    private Quaternion caneRest;   // the cane's angle relative to Grandpa, as set up in the prefab
     private int spawnFrame;
 
     private void Awake() { Init(); }
@@ -40,8 +41,9 @@ public class GrandpaActor : MonoBehaviour
             rArm = anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
         }
         seed = Random.value * 10f;
+        foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            if (t.name == "Cane") { cane = t; caneRest = Quaternion.Inverse(transform.rotation) * t.rotation; }
         spawnFrame = Time.frameCount;
-        foreach (Transform t in GetComponentsInChildren<Transform>(true)) if (t.name == "Cane") cane = t;
     }
 
     /// <summary>A short "ho ho" bounce of the shoulders and head.</summary>
@@ -175,6 +177,9 @@ public class GrandpaActor : MonoBehaviour
     private void LateUpdate()
     {
         if (anim == null || head == null) return;
+        // The cane rides in the paw (its position follows the hand as placed in the prefab), but
+        // keeps the prefab's angle to the body so the walk/idle clips never swing it into him.
+        if (cane != null) cane.rotation = transform.rotation * caneRest;
         if (!facePlaced && Time.frameCount > spawnFrame + 1) PlaceFace();
         Vector3 right = transform.right;
 
@@ -184,7 +189,5 @@ public class GrandpaActor : MonoBehaviour
         if (chest != null) chest.rotation = Quaternion.AngleAxis(bend * 0.5f, right) * chest.rotation;
         if (neck != null) neck.rotation = Quaternion.AngleAxis(-bend * 0.6f, right) * neck.rotation;
 
-        // The cane hangs from the paw and always points at the ground, tip slightly ahead.
-        if (cane != null) cane.rotation = Quaternion.LookRotation(transform.forward, Vector3.up) * Quaternion.Euler(-6f, 0f, 0f);
     }
 }

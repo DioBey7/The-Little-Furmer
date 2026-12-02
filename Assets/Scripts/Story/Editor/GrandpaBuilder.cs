@@ -19,6 +19,15 @@ public static class GrandpaBuilder
     const string Fbx = "Assets/Animations/Player Animations/Ch14_nonPBR@Happy Idle (1).fbx";
 
     [MenuItem("Tools/Little Furmer/Build Grandpa")]
+    private static void BuildMenu()
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null &&
+            !EditorUtility.DisplayDialog("Rebuild Grandpa?",
+                "This rebuilds LF_Grandpa from scratch and overwrites hand-made prefab changes (hat, cane...). To refresh only the portrait icon, use Render Grandpa Portrait.",
+                "Rebuild", "Cancel")) return;
+        Debug.Log(Build());
+    }
+
     public static string Build()
     {
         Directory.CreateDirectory(Dir + "/Resources");
@@ -227,7 +236,7 @@ public static class GrandpaBuilder
         return m;
     }
 
-    public static float portraitHatDrop = 0.035f;
+    public static float portraitHatDrop = 0f;   // the prefab (hand-tuned hat and cane) is used as it is
     public static float hatLift = 0.075f, hatPitch = 6f, brimK = 1.75f, hatZK = 0.3f;
     static string landmarkLog = "";
 

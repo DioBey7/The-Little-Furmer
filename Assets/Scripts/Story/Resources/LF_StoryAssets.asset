@@ -24,9 +24,9 @@ MonoBehaviour:
   proudJingle: {fileID: 8300000, guid: 65c45c611d2f9cb44af410211c759375, type: 3}
   nameJingle: {fileID: 8300000, guid: a6bb3686569236c47b8b7e1284f836d6, type: 3}
   dice: {fileID: 8300000, guid: caf35ec7d72218545a7b0a2f2d064186, type: 3}
-  irisClose: {fileID: 8300000, guid: 4e1ff8faed12a475eba9be0e46072269, type: 3}
-  irisOpen: {fileID: 8300000, guid: 7bd6b897eb5ca4b7d88a205c4a51640c, type: 3}
-  titleSting: {fileID: 8300000, guid: 7ba56a45d1a55a949a12b52fc8aa676d, type: 3}
+  irisClose: {fileID: 8300000, guid: c12d40421acc84a4b90823d6080bbad1, type: 3}
+  irisOpen: {fileID: 0}
+  titleSting: {fileID: 8300000, guid: caf35ec7d72218545a7b0a2f2d064186, type: 3}
   sparkle: {fileID: 8300000, guid: 35fbad8cdde724f11ba6481f1e64af71, type: 3}
   hello: {fileID: 8300000, guid: 2667a0a008b044e218b63df62e2be749, type: 3}
   music: {fileID: 8300000, guid: bd54dafb10490a043bafccf9dcc1241e, type: 3}

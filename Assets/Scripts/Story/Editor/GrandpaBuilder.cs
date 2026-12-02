@@ -51,7 +51,7 @@ public static class GrandpaBuilder
         var sm = ctrl.layers[0].stateMachine;
         foreach (var cs in sm.states.ToArray()) sm.RemoveState(cs.state);
         AddState(sm, "Idle", "Assets/Animations/CustomerAI Animations/The Boss@Idle.fbx", 0.85f, true);
-        AddState(sm, "Walk", "Assets/Animations/CustomerAI Animations/The Boss@Walking.fbx", 0.8f, false);
+        AddState(sm, "Walk", "Assets/Animations/CustomerAI Animations/The Boss@Walking.fbx", 1.15f, false);
         AddState(sm, "Happy", Fbx, 1f, false);
 
         // ---------- model ----------
@@ -174,9 +174,9 @@ public static class GrandpaBuilder
         a.proudJingle = C("Assets/Audios/Cozy/jingles_PIZZI07.ogg");
         a.nameJingle = C("Assets/Audios/Cozy/jingles_PIZZI16.ogg");
         a.dice = C("Assets/Audios/Cozy/impactWood_light_001.ogg");
-        a.irisClose = C("Assets/Casual Game Sounds U6/CasualGameSounds/DM-CGS-08.wav");
-        a.irisOpen = C("Assets/Casual Game Sounds U6/CasualGameSounds/DM-CGS-26.wav");
-        a.titleSting = C("Assets/Audios/Cozy/jingles_PIZZI04.ogg");
+        a.irisClose = C("Assets/SlimUI/Modern Menu 1/Audio/Clicks/SFX_Click_Whoosh.mp3");
+        a.irisOpen = null;
+        a.titleSting = C("Assets/Audios/Cozy/impactWood_light_001.ogg");
         a.sparkle = C("Assets/Casual Game Sounds U6/CasualGameSounds/DM-CGS-33.wav");
         a.hello = C("Assets/Casual Game Sounds U6/CasualGameSounds/DM-CGS-18.wav");
         a.music = C("Assets/Audios/Music/etirwer_loop.ogg");
@@ -423,7 +423,7 @@ public static class GrandpaBuilder
     [MenuItem("Tools/Little Furmer/Render Grandpa Portrait")]
     public static string RenderPortrait()
     {
-        var tex = RenderShot(180f - 10f, true, 1.25f, 512, "Assets/Animations/CustomerAI Animations/The Boss@Idle.fbx", 0.6f, true);
+        var tex = RenderShot(180f - 10f, true, 0.92f, 512, "Assets/Animations/CustomerAI Animations/The Boss@Idle.fbx", 0.6f, true);
         File.WriteAllBytes(PortraitPath, tex.EncodeToPNG());
         Object.DestroyImmediate(tex);
         AssetDatabase.ImportAsset(PortraitPath);

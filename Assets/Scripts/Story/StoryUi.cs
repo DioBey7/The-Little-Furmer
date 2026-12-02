@@ -34,8 +34,8 @@ public static class StoryUi
         face = portrait.rectTransform;
         face.anchorMin = face.anchorMax = new Vector2(0.5f, 0.5f);
         face.pivot = new Vector2(0.5f, 0.5f);
-        face.sizeDelta = new Vector2(size * 0.95f, size * 0.95f);
-        face.anchoredPosition = new Vector2(0f, -size * 0.04f);
+        face.sizeDelta = new Vector2(size * 0.9f, size * 0.9f);
+        face.anchoredPosition = new Vector2(0f, -size * 0.02f);
         return root;
     }
 

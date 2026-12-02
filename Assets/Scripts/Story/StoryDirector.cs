@@ -325,7 +325,7 @@ public class StoryDirector : MonoBehaviour
             SetupShot();
             SpawnGrandpa();
             yield return ChapterSign(title);
-            Play(jingle, 0.75f);
+            // (Grandpa's theme is already playing; no extra jingle on top of it.)
             if (skipButton != null)
             {
                 skipButton.gameObject.SetActive(true);
@@ -333,7 +333,6 @@ public class StoryDirector : MonoBehaviour
                 skipButton.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack).SetDelay(0.7f).SetUpdate(true);
             }
             host.StartCoroutine(OpenIris(grandpaSpot + Vector3.up * 0.8f, 0.85f));
-            yield return new WaitForSecondsRealtime(0.25f);
             yield return GrandpaWalksIn();
         }
 
@@ -389,7 +388,7 @@ public class StoryDirector : MonoBehaviour
             iris.gameObject.SetActive(true);
             iris.transform.SetAsLastSibling();
             iris.raycastTarget = true;
-            Play(assets.irisClose, 0.55f);
+            Play(assets.irisClose, 0.3f, 0.85f);
             Vector2 c = ViewportOf(focus);
             if (irisMat == null)
             {
@@ -408,7 +407,7 @@ public class StoryDirector : MonoBehaviour
         public IEnumerator OpenIris(Vector3? focus, float duration)
         {
             iris.gameObject.SetActive(true);
-            Play(assets.irisOpen, 0.5f);
+            if (assets.irisOpen != null) Play(assets.irisOpen, 0.25f);
             Vector2 c = ViewportOf(focus);
             irisClosed = false;
             if (irisMat == null)
@@ -442,7 +441,7 @@ public class StoryDirector : MonoBehaviour
             iris.transform.SetAsLastSibling();
             sign.transform.SetAsLastSibling();
             rt.localRotation = Quaternion.Euler(0f, 0f, -7f);
-            Play(assets.titleSting, 0.8f);
+            host.StartCoroutine(PlayLater(assets.titleSting, 0.5f, 0.45f));
             yield return DOTween.Sequence().SetUpdate(true)
                 .Append(rt.DOAnchorPosY(140f, 0.6f).SetEase(Ease.OutBounce))
                 .Join(rt.DOLocalRotate(new Vector3(0f, 0f, 3f), 0.6f).SetEase(Ease.OutSine))
@@ -451,6 +450,12 @@ public class StoryDirector : MonoBehaviour
                 .Append(rt.DOAnchorPosY(760f, 0.45f).SetEase(Ease.InBack))
                 .WaitForCompletion();
             Destroy(sign.gameObject);
+        }
+
+        private IEnumerator PlayLater(AudioClip clip, float delay, float volume)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            Play(clip, volume);
         }
 
         // ---------- music: the farm tune steps aside for Grandpa's theme ----------
@@ -582,7 +587,7 @@ public class StoryDirector : MonoBehaviour
         {
             if (assets.grandpa == null) return;
             // He strolls in from the side of the frame.
-            Vector3 start = grandpaSpot + shotRight * 3.0f + facing * 0.8f;
+            Vector3 start = grandpaSpot + shotRight * 1.7f + facing * 0.5f;
             Vector3 dir = Vector3.ProjectOnPlane(grandpaSpot - start, Vector3.up).normalized;
             grandpa = Instantiate(assets.grandpa, start, Quaternion.LookRotation(dir));
             grandpa.name = "Grandpa (cutscene)";
@@ -590,7 +595,6 @@ public class StoryDirector : MonoBehaviour
             if (grandpaAnim != null) grandpaAnim.updateMode = AnimatorUpdateMode.UnscaledTime;
             actor = grandpa.GetComponent<GrandpaActor>();
             if (actor == null) actor = grandpa.AddComponent<GrandpaActor>();
-            actor.Play("Walk", 0f);
             if (player != null) actor.lookAt = player.transform.position + Vector3.up * 1.0f;
         }
 
@@ -598,37 +602,40 @@ public class StoryDirector : MonoBehaviour
         /// Walks Grandpa to a point with the walk clip's own root motion (no foot sliding), steering
         /// him towards it. Falls back to a gentle slide if the clip turns out to walk in place.
         /// </summary>
+        // Ground speed of Grandpa's walk clip at its playback speed (measured from his feet),
+        // so the steps match the ground and he never skates.
+        private const float WalkSpeed = 0.52f;
+
         private IEnumerator WalkTo(Vector3 target, float speed)
         {
             Transform g = grandpa.transform;
             g.DOKill();
-            actor.Play("Walk", 0.2f);
-            grandpaAnim.applyRootMotion = true;
-            Vector3 start = g.position;
-            float elapsed = 0f, stepT = 0.25f;
-            float limit = Vector3.Distance(start, target) / 0.35f + 1f;
-            bool slide = false;
+            grandpaAnim.applyRootMotion = false;
+            if (!actor.walking) actor.Play("Walk", 0.25f);
+            float v = 0f, stepT = 0.3f;
+            float s = g.lossyScale.y / 1.08f;
             while (true)
             {
                 Vector3 to = Vector3.ProjectOnPlane(target - g.position, Vector3.up);
-                if (to.magnitude < 0.12f || elapsed > limit) break;
-                g.rotation = Quaternion.Slerp(g.rotation, Quaternion.LookRotation(to.normalized), Time.unscaledDeltaTime * 6f);
-                if (slide) g.position = Vector3.MoveTowards(g.position, new Vector3(target.x, g.position.y, target.z), speed * Time.unscaledDeltaTime);
-                if (!slide && elapsed > 0.7f && Vector3.Distance(start, g.position) < 0.05f) { slide = true; grandpaAnim.applyRootMotion = false; }
-                stepT -= Time.unscaledDeltaTime;
-                if (stepT <= 0f) { stepT = 0.5f; Play(assets.footstep, 0.22f, UnityEngine.Random.Range(0.85f, 1.05f)); }
-                elapsed += Time.unscaledDeltaTime;
+                float dist = to.magnitude;
+                if (dist < 0.02f) break;
+                float dt = Time.unscaledDeltaTime;
+                // Ease into the stride and slow down over the last steps.
+                float want = speed * s * Mathf.Clamp01(dist / 0.25f + 0.25f);
+                v = Mathf.MoveTowards(v, want, dt * speed * 3f);
+                g.rotation = Quaternion.Slerp(g.rotation, Quaternion.LookRotation(to / dist), dt * 7f);
+                g.position = Vector3.MoveTowards(g.position, new Vector3(target.x, g.position.y, target.z), v * dt);
+                stepT -= dt;
+                if (stepT <= 0f) { stepT = 0.62f; Play(assets.footstep, 0.15f, UnityEngine.Random.Range(0.9f, 1.05f)); }
                 yield return null;
             }
-            grandpaAnim.applyRootMotion = false;
-            g.position = new Vector3(g.position.x, target.y, g.position.z);
-            actor.Play("Idle", 0.4f);
+            actor.Play("Idle", 0.35f);
         }
 
         private IEnumerator GrandpaWalksIn()
         {
             if (grandpa == null) yield break;
-            yield return WalkTo(grandpaSpot, 1.15f);
+            yield return WalkTo(grandpaSpot, WalkSpeed);
             // Turn to the player, then a cheery hello.
             grandpa.transform.DORotateQuaternion(Quaternion.LookRotation(-facing), 0.45f).SetEase(Ease.OutSine).SetUpdate(true);
             yield return new WaitForSecondsRealtime(0.35f);
@@ -646,8 +653,10 @@ public class StoryDirector : MonoBehaviour
             actor.waving = false;
             actor.lookAt = null;
             yield return new WaitForSecondsRealtime(0.25f);
-            Vector3 exit = grandpa.transform.position + shotRight * 3.4f - facing * 0.4f;
-            yield return WalkTo(exit, 1.15f);
+            // He shuffles off; the storybook circle closes on him while he is still walking.
+            Vector3 exit = grandpa.transform.position + shotRight * 2.6f - facing * 0.3f;
+            host.StartCoroutine(WalkTo(exit, WalkSpeed));
+            yield return new WaitForSecondsRealtime(1.6f);
         }
 
         public void RemoveGrandpa()

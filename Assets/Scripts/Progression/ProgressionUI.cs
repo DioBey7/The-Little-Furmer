@@ -28,12 +28,11 @@ public partial class ProgressionUI : MonoBehaviour
     private GameObject board;
     private CanvasGroup boardGroup;
     private RectTransform boardPanel;
-    private TMP_Text boardCount, boardSub;
+    private TMP_Text boardCount;
     private RectTransform boardBar;
     private readonly List<Row> rows = new List<Row>();
     private TMP_Text farmTitle, farmSub;
     private Button farmButton;
-    private Image farmLock;
     private float timeScaleBeforeBoard = 1f;
 
     // Toasts
@@ -178,8 +177,10 @@ public partial class ProgressionUI : MonoBehaviour
         bool boardOn = board != null && board.activeSelf;
         bool gameOn = GameManager.Instance == null || GameManager.Instance.isGameActive;
         bool showHud = gameOn && !MenuOpen && !buildOn && !boardOn;
+        // GOALS stays on screen while its board is open (it sits above the backdrop and closes it).
+        bool showGoals = boardOn || (gameOn && !MenuOpen && !buildOn);
 
-        if (trophyRoot != null && trophyRoot.gameObject.activeSelf != showHud) trophyRoot.gameObject.SetActive(showHud);
+        if (trophyRoot != null && trophyRoot.gameObject.activeSelf != showGoals) trophyRoot.gameObject.SetActive(showGoals);
         bool showBuild = showHud && FreeFarmManager.IsActive;
         UpdateMoodHud(showHud, buildOn);
         if (buildButton != null && buildButton.gameObject.activeSelf != showBuild) buildButton.gameObject.SetActive(showBuild);
@@ -206,7 +207,7 @@ public partial class ProgressionUI : MonoBehaviour
     private void BuildHud()
     {
         trophyRoot = UiKit.Rect("ChallengesButton", canvasRoot).Place(new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(124f, -370f), new Vector2(200f, 96f));
-        trophyButton = UiKit.Button(trophyRoot, "Button", skin.buttonYellow, new Vector2(200f, 96f), "GOALS", 34f, skin.iconTrophy, OpenBoard);
+        trophyButton = UiKit.Button(trophyRoot, "Button", skin.buttonYellow, new Vector2(200f, 96f), "GOALS", 34f, skin.iconTrophy, ToggleBoard);
         ((RectTransform)trophyButton.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 96f));
 
         Image b = UiKit.Image(trophyRoot, "Badge", skin.buttonRedSquare, Color.white, true);
@@ -256,12 +257,10 @@ public partial class ProgressionUI : MonoBehaviour
         Button close = UiKit.Button(panel.transform, "Close", skin.buttonRedSquare, new Vector2(84f, 84f), null, 0, skin.iconCross, CloseBoard);
         ((RectTransform)close.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -26f), new Vector2(84f, 84f));
 
-        TMP_Text sub = boardSub = UiKit.Text(panel.transform, "Sub", "Finish every challenge to unlock <color=#C9821B>LEVEL 4 · FREE FARM</color>", 32f, UiSkin.Brown, false, TextAlignmentOptions.Left);
-        sub.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(52f, -112f), new Vector2(760f, 52f));
-
-        boardBar = MakeBar(panel.transform, "Track", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-220f, -126f), new Vector2(240f, 30f), UiSkin.Leaf);
-        boardCount = UiKit.Text(panel.transform, "Count", "0 / 12", 34f, UiSkin.Brown, false, TextAlignmentOptions.Right);
-        boardCount.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-54f, -116f), new Vector2(150f, 52f));
+        // Header line: just how many challenges are done, and a long progress bar beside it.
+        boardCount = UiKit.Text(panel.transform, "Count", "COMPLETED 0 / 12", 36f, UiSkin.Brown, false, TextAlignmentOptions.Left);
+        boardCount.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(52f, -112f), new Vector2(400f, 52f));
+        boardBar = MakeBar(panel.transform, "Track", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-54f, -124f), new Vector2(700f, 32f), UiSkin.Leaf);
 
         // Scrolling list (two columns).
         RectTransform view = UiKit.Rect("List", panel.transform);
@@ -297,8 +296,6 @@ public partial class ProgressionUI : MonoBehaviour
         farmSub.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(166f, 2f), new Vector2(640f, 64f));
         farmButton = UiKit.Button(card.transform, "Play", skin.buttonGreen, new Vector2(300f, 116f), "PLAY", 48f, skin.iconPlay, OnFarmButton);
         ((RectTransform)farmButton.transform).Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-26f, 4f), new Vector2(300f, 116f));
-        farmLock = UiKit.Image(farmButton.transform, "Lock", skin.iconLock, Color.white, false);
-        farmLock.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 6f), new Vector2(70f, 70f));
 
         board.SetActive(false);
     }
@@ -362,19 +359,18 @@ public partial class ProgressionUI : MonoBehaviour
         }
 
         int done = cm.CompletedCount, total = cm.TotalCount;
-        boardCount.text = done + " / " + total;
+        boardCount.text = "COMPLETED <color=#C9821B>" + done + " / " + total + "</color>";
         SetBar(boardBar, total > 0 ? (float)done / total : 0f);
 
         bool unlocked = FreeFarmManager.IsUnlocked;
         bool inFarm = FreeFarmManager.IsActive;
         farmTitle.text = "LEVEL 4 · " + FreeFarmManager.DisplayName;
-        farmLock.gameObject.SetActive(!unlocked);
         farmButton.interactable = unlocked;
         if (!unlocked)
         {
             UiKit.SetSprite(farmButton, skin.buttonGray);
             UiKit.SetLabel(farmButton, done + "/" + total);
-            farmSub.text = "Finish all " + total + " challenges to open it. Buy land and build your own farm, your way.";
+            farmSub.text = "Buy land and build your own farm, your way.";
         }
         else if (inFarm)
         {
@@ -388,15 +384,10 @@ public partial class ProgressionUI : MonoBehaviour
             UiKit.SetLabel(farmButton, "PLAY");
             farmSub.text = "Unlocked! Buy land and build your own farm, your way.";
         }
+        // One icon slot, centered with the label: a lock while closed, play / home once open.
         Transform icon = farmButton.transform.Find("Icon");
         if (icon != null && icon.TryGetComponent(out Image iconImg))
-        {
-            icon.gameObject.SetActive(unlocked);
-            iconImg.sprite = inFarm ? skin.iconHome : skin.iconPlay;
-        }
-        if (boardSub != null)
-            boardSub.text = unlocked ? "All challenges done: <color=#C9821B>LEVEL 4 · FREE FARM</color> is open!"
-                                     : "Finish every challenge to unlock <color=#C9821B>LEVEL 4 · FREE FARM</color>";
+            iconImg.sprite = !unlocked ? skin.iconLock : inFarm ? skin.iconHome : skin.iconPlay;
     }
 
     private void Claim(Row r)
@@ -412,6 +403,12 @@ public partial class ProgressionUI : MonoBehaviour
         t.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetUpdate(true);
     }
 
+    private void ToggleBoard()
+    {
+        if (board.activeSelf) CloseBoard();
+        else OpenBoard();
+    }
+
     private void OpenBoard()
     {
         if (board.activeSelf) return;
@@ -419,6 +416,7 @@ public partial class ProgressionUI : MonoBehaviour
         UiSkin.Play(skin.sfxOpen);
         board.SetActive(true);
         board.transform.SetAsLastSibling();
+        if (trophyRoot != null) trophyRoot.SetAsLastSibling(); // GOALS stays visible above the dimmed backdrop
         if (toast != null && toast.gameObject.activeSelf) toast.SetSiblingIndex(board.transform.GetSiblingIndex() - 1);
         timeScaleBeforeBoard = Time.timeScale;
         Time.timeScale = 0f;

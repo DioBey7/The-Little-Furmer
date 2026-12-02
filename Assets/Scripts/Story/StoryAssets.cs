@@ -18,6 +18,15 @@ public class StoryAssets : ScriptableObject
     public AudioClip proudJingle;   // "you're ready"
     public AudioClip nameJingle;    // farm named, celebration
     public AudioClip dice;          // random name
+    public AudioClip irisClose;     // the storybook circle closes
+    public AudioClip irisOpen;      // ...and opens on the next shot
+    public AudioClip titleSting;    // chapter title sign
+    public AudioClip sparkle;       // stars on the welcome sign
+    public AudioClip hello;         // Grandpa waves
+    public AudioClip music;         // gentle cutscene music (loops)
+
+    [Header("Transitions")]
+    public Material irisMaterial;   // LittleFurmer/UI Iris
 
     private static StoryAssets cached;
     public static StoryAssets Get()

@@ -616,6 +616,7 @@ public class StoryDirector : MonoBehaviour
             float s = g.lossyScale.y / 1.08f;
             while (true)
             {
+                if (grandpa == null || g == null || actor == null || Skipped) yield break;   // skipped / removed
                 Vector3 to = Vector3.ProjectOnPlane(target - g.position, Vector3.up);
                 float dist = to.magnitude;
                 if (dist < 0.02f) break;
@@ -629,13 +630,14 @@ public class StoryDirector : MonoBehaviour
                 if (stepT <= 0f) { stepT = 0.62f; Play(assets.footstep, 0.15f, UnityEngine.Random.Range(0.9f, 1.05f)); }
                 yield return null;
             }
-            actor.Play("Idle", 0.35f);
+            if (actor != null) actor.Play("Idle", 0.35f);
         }
 
         private IEnumerator GrandpaWalksIn()
         {
             if (grandpa == null) yield break;
             yield return WalkTo(grandpaSpot, WalkSpeed);
+            if (grandpa == null || actor == null) yield break;
             // Turn to the player, then a cheery hello.
             grandpa.transform.DORotateQuaternion(Quaternion.LookRotation(-facing), 0.45f).SetEase(Ease.OutSine).SetUpdate(true);
             yield return new WaitForSecondsRealtime(0.35f);
@@ -1101,7 +1103,7 @@ public class StoryDirector : MonoBehaviour
             dim.DOFade(0.55f, 0.3f).SetUpdate(true);
 
             Image panel = UiKit.Image(dim.transform, "NamePanel", skin.panel, Color.white, true, true);
-            RectTransform card = panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(1000f, 560f));
+            RectTransform card = panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(1000f, 640f));
 
             Image title = UiKit.Image(card, "TitleBar", skin.titleBar, Color.white, true);
             title.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -4f), new Vector2(620f, 110f));
@@ -1158,7 +1160,7 @@ public class StoryDirector : MonoBehaviour
             });
 
             TMP_Text error = UiKit.Text(card, "Error", "", 28f, new Color32(201, 70, 44, 255));
-            error.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -400f), new Vector2(860f, 40f));
+            error.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -408f), new Vector2(860f, 40f));
 
             bool submitted = false;
             string result = null;
@@ -1178,7 +1180,7 @@ public class StoryDirector : MonoBehaviour
             }
 
             Button ok = UiKit.Button(card, "Confirm", skin.buttonGreen, new Vector2(400f, 118f), "THAT'S IT!", 50f, skin.iconCheck, TrySubmit);
-            ((RectTransform)ok.transform).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(400f, 118f));
+            ((RectTransform)ok.transform).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 44f), new Vector2(400f, 118f));
             input.onSubmit.AddListener(_ => TrySubmit());
             input.onValueChanged.AddListener(_ => error.text = "");
 

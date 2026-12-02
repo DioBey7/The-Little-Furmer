@@ -97,12 +97,12 @@ public static class GrandpaBuilder
         // Straw farmer's hat: a rounded crown that sits snugly on the skull between the ears,
         // a wide brim with a rolled edge, a red band and a little flower.
         float crownW = Mathf.Clamp(skullHalfWidth * 2f * 0.62f, h * 0.15f, h * 0.22f);
-        float brimW = crownW * 2.05f;
+        float brimW = crownW * brimK;
         var hat = new GameObject("StrawHat").transform;
         hat.SetParent(head, false);
-        float hatZ = Mathf.Lerp(skullBackZ, nose.z, 0.42f);
-        hat.position = new Vector3(cx, skullTop - h * 0.05f, hatZ);
-        hat.rotation = Quaternion.Euler(-12f, 0f, 4f);
+        float hatZ = Mathf.Lerp(skullBackZ, nose.z, hatZK);
+        hat.position = new Vector3(cx, skullTop - h * 0.05f + h * hatLift, hatZ);
+        hat.rotation = Quaternion.Euler(hatPitch, 0f, 3f);
         Prim(PrimitiveType.Cylinder, "Brim", hat, straw, Vector3.zero, new Vector3(brimW, h * 0.006f, brimW));
         Transform rimT = Prim(PrimitiveType.Cylinder, "BrimEdge", hat, strawDark, new Vector3(0, h * 0.004f, 0), new Vector3(brimW * 1.02f, brimW * 1.02f, brimW * 1.02f));
         rimT.GetComponent<MeshFilter>().sharedMesh = RingMesh();
@@ -227,6 +227,8 @@ public static class GrandpaBuilder
         return m;
     }
 
+    public static float portraitHatDrop = 0.035f;
+    public static float hatLift = 0.075f, hatPitch = 6f, brimK = 1.75f, hatZK = 0.3f;
     static string landmarkLog = "";
 
     /// <summary>World position (bind pose) of the vertices whose UV lies near uv; the most forward cluster.</summary>
@@ -468,6 +470,9 @@ public static class GrandpaBuilder
         clip.SampleAnimation(go, time);
         var actor = go.GetComponent<GrandpaActor>();
         if (actor != null) actor.PlaceFaceNow();
+        // The editor-sampled pose holds the head a little lower than the live animation does:
+        // settle the hat onto it for the still portrait.
+        foreach (var t in go.GetComponentsInChildren<Transform>()) if (t.name == "StrawHat") t.position -= t.up * portraitHatDrop * 1.56f * go.transform.lossyScale.y;
 
         Transform head = go.GetComponentsInChildren<Transform>().First(t => t.name == "mixamorig:Head");
         Bounds b = new Bounds(go.transform.position, Vector3.zero);

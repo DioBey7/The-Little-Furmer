@@ -13,7 +13,7 @@ public static class GameLinks
     /// Where TIP ON ITCH.IO / SUPPORT lead: Beyza's itch.io page (the game is set to Donate there).
     /// While it is empty the Support buttons stay hidden, so a build never shows a dead link.
     /// </summary>
-    public static string ItchPage = "https://diobey7.itch.io/";
+    public static string ItchPage = "https://diobey7.itch.io/thelittlefurmer";
 
     public static bool HasItchPage => !string.IsNullOrEmpty(ItchPage) && ItchPage.StartsWith("https://");
 }

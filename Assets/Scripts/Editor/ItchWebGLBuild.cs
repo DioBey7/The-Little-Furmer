@@ -86,6 +86,9 @@ public static class ItchWebGLBuild
         PlayerSettings.WebGL.nameFilesAsHashes = false;
         PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
         PlayerSettings.WebGL.showDiagnostics = false;
+        // itch.io embed size (set the same "Viewport dimensions" on the itch page): 16:9.
+        PlayerSettings.defaultWebScreenWidth = 960;
+        PlayerSettings.defaultWebScreenHeight = 540;
 
         // Smaller, faster code for release.
         PlayerSettings.SetIl2CppCompilerConfiguration(BuildTargetGroup.WebGL, Il2CppCompilerConfiguration.Master);

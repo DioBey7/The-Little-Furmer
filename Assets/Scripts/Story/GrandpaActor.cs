@@ -20,6 +20,7 @@ public class GrandpaActor : MonoBehaviour
     private float talkW, waveW, chuckleT = -1f, nodT = -1f, walkW, lookW;
     private Vector3 lookSmoothed;
     private float seed;
+    private Vector3 waveForeDir = Vector3.up;
     private Transform cane;
     private Quaternion caneRest;   // the cane's angle relative to Grandpa, as set up in the prefab
     private int spawnFrame;
@@ -158,13 +159,21 @@ public class GrandpaActor : MonoBehaviour
         {
             float w = Mathf.SmoothStep(0f, 1f, waveW);
             Vector3 shoulder = lArm.position;
-            Vector3 hand = shoulder + up * 0.55f * s + side * (0.22f + Mathf.Sin(t * 7f) * 0.1f) * s + fwd * 0.16f * s;
+            // The mouse has short arms: aim within reach, so the elbow never folds the paw onto his face.
+            float reach = lFore != null && lHand != null
+                ? Vector3.Distance(lArm.position, lFore.position) + Vector3.Distance(lFore.position, lHand.position)
+                : 0.35f * s;
+            // Upper arm out to the side and up, forearm swinging left-right like a metronome.
+            float swing = Mathf.Sin(t * 6.5f) * 22f;
+            Vector3 elbow = shoulder + (side * 0.9f + up * 0.25f + fwd * 0.15f).normalized * reach * 0.48f;
+            Vector3 foreDir = Quaternion.AngleAxis(-swing, fwd) * (up * 0.92f + side * 0.2f + fwd * 0.12f).normalized;
+            Vector3 hand = elbow + foreDir * reach * 0.5f;
             anim.SetIKPositionWeight(AvatarIKGoal.LeftHand, w);
             anim.SetIKPosition(AvatarIKGoal.LeftHand, hand);
-            anim.SetIKRotationWeight(AvatarIKGoal.LeftHand, w * 0.8f);
-            anim.SetIKRotation(AvatarIKGoal.LeftHand, Quaternion.LookRotation(fwd, up) * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 7f) * 20f));
-            anim.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, w * 0.6f);
-            anim.SetIKHintPosition(AvatarIKHint.LeftElbow, shoulder + side * 0.35f * s - up * 0.05f * s);
+            anim.SetIKRotationWeight(AvatarIKGoal.LeftHand, 0f);
+            anim.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, w);
+            anim.SetIKHintPosition(AvatarIKHint.LeftElbow, elbow - up * 0.05f * s);
+            waveForeDir = foreDir;
         }
         else
         {
@@ -180,6 +189,18 @@ public class GrandpaActor : MonoBehaviour
         // The cane rides in the paw (its position follows the hand as placed in the prefab), but
         // keeps the prefab's angle to the body so the walk/idle clips never swing it into him.
         if (cane != null) cane.rotation = transform.rotation * caneRest;
+
+        // While waving, open the paw: fingers carry on along the raised forearm, palm to the front.
+        if (waveW > 0.001f && lHand != null && lFore != null)
+        {
+            Transform finger = anim.GetBoneTransform(HumanBodyBones.LeftMiddleProximal);
+            if (finger != null)
+            {
+                Vector3 now = (finger.position - lHand.position).normalized;
+                Quaternion straighten = Quaternion.FromToRotation(now, waveForeDir);
+                lHand.rotation = Quaternion.Slerp(Quaternion.identity, straighten, Mathf.SmoothStep(0f, 1f, waveW)) * lHand.rotation;
+            }
+        }
         if (!facePlaced && Time.frameCount > spawnFrame + 1) PlaceFace();
         Vector3 right = transform.right;
 

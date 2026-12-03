@@ -1,87 +1,203 @@
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
+using DG.Tweening;
 using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
-// Keeps the objectives card out of the way: it opens in full when a level starts, then folds
-// down to a single line (the next goal). Tapping the card opens it again for a few seconds.
-public class ObjectiveCollapse : MonoBehaviour, IPointerClickHandler
+// Objectives card as a small carousel: it shows one goal at a time so it never covers the farm.
+// Swipe the card left or right (or tap the arrows in its title bar) to page through every goal
+// of the level; the title shows which one you are on and dots underneath show how many there are.
+public class ObjectiveCollapse : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     public Image header;
     public TMP_Text headerText;
     public RectTransform rows;
-    public float openSeconds = 6f;
 
-    private bool collapsed;
-    private float collapseAt;
-    private int lastRowCount = -1;
-    private float rowsOpenY;
+    [Tooltip("How far (canvas units) a swipe must travel to change page.")]
+    public float swipeDistance = 50f;
+
+    private int page;
+    private int lastCount = -1;
+    private float rowsHomeX;
+    private bool dragging, sliding;
+    private float dragX;
+    private RectTransform dots;
+    private Button prevButton, nextButton;
+    private static readonly Color DotOn = new Color(0.36f, 0.22f, 0.13f, 1f);
+    private static readonly Color DotOff = new Color(0.36f, 0.22f, 0.13f, 0.35f);
 
     private void Awake()
     {
-        if (rows != null) rowsOpenY = rows.anchoredPosition.y;
-        // The rows sit outside the header rect, so give them a click target too.
-        if (rows != null && rows.GetComponent<Graphic>() == null)
-        {
-            var img = rows.gameObject.AddComponent<Image>();
-            img.color = new Color(0, 0, 0, 0);
-        }
-        if (rows != null && rows.GetComponent<ObjectiveCollapseRelay>() == null)
-            rows.gameObject.AddComponent<ObjectiveCollapseRelay>().owner = this;
+        if (rows == null) return;
+        rowsHomeX = rows.anchoredPosition.x;
+        // The rows sit outside the title bar, so they need their own (invisible) touch target.
+        if (rows.GetComponent<Graphic>() == null) rows.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
+        var relay = rows.GetComponent<ObjectiveCollapseRelay>(); if (relay == null) relay = rows.gameObject.AddComponent<ObjectiveCollapseRelay>();
+        relay.owner = this;
+        if (header != null) header.raycastTarget = true;
+        BuildArrows();
+        BuildDots();
     }
 
-    private void OnEnable() => Open();
-
-    public void Open()
+    // ---------- swiping (on the title bar or the goal itself)
+    public void OnBeginDrag(PointerEventData e) { if (sliding || Count() < 2) return; dragging = true; dragX = 0f; }
+    public void OnDrag(PointerEventData e)
     {
-        collapsed = false;
-        collapseAt = Time.unscaledTime + openSeconds;
-        Apply();
+        if (!dragging) return;
+        dragX += e.delta.x / CanvasScale();
+        rows.anchoredPosition = new Vector2(rowsHomeX + Mathf.Clamp(dragX, -160f, 160f), rows.anchoredPosition.y);
+    }
+    public void OnEndDrag(PointerEventData e)
+    {
+        if (!dragging) return;
+        dragging = false;
+        if (Mathf.Abs(dragX) >= swipeDistance) Go(dragX < 0 ? 1 : -1);
+        else rows.DOAnchorPosX(rowsHomeX, 0.15f).SetEase(Ease.OutQuad).SetUpdate(true);
     }
 
-    public void OnPointerClick(PointerEventData eventData) => Toggle();
+    public void Next() => Go(1);
+    public void Prev() => Go(-1);
 
-    public void Toggle()
+    private void Go(int dir)
     {
-        if (collapsed) Open();
-        else { collapsed = true; Apply(); }
+        int n = Count(); if (n < 2 || sliding) return;
+        sliding = true;
         if (SoundManager.Instance != null) SoundManager.Instance.PlayUIClickSound();
+        float w = Mathf.Max(120f, rows.rect.width);
+        rows.DOKill();
+        DOTween.Sequence().SetUpdate(true).SetTarget(rows)
+            .Append(rows.DOAnchorPosX(rowsHomeX - dir * w, 0.12f).SetEase(Ease.InQuad))
+            .AppendCallback(() =>
+            {
+                page = ((page + dir) % n + n) % n;
+                Apply();
+                rows.anchoredPosition = new Vector2(rowsHomeX + dir * w, rows.anchoredPosition.y);
+            })
+            .Append(rows.DOAnchorPosX(rowsHomeX, 0.16f).SetEase(Ease.OutQuad))
+            .OnComplete(() => sliding = false)
+            .OnKill(() => { sliding = false; if (rows != null) rows.anchoredPosition = new Vector2(rowsHomeX, rows.anchoredPosition.y); });
     }
 
+    // ---------- keeping the card in step with the goal list
     private void Update()
     {
         if (rows == null) return;
-        int count = rows.childCount;
-        if (count > lastRowCount && lastRowCount >= 0 && count > 1) Open(); // a new level's goals arrived
-        lastRowCount = count;
-        if (!collapsed && Time.unscaledTime >= collapseAt) collapsed = true;
+        int n = Count();
+        if (n != lastCount)
+        {
+            // New level (more goals than before): start at the first one. A finished goal: stay put.
+            if (n > lastCount) page = 0;
+            lastCount = n;
+        }
+        if (n > 0) page = Mathf.Clamp(page, 0, n - 1);
         Apply();
     }
 
+    // Goals that are still on the list (a finished one shrinks away before it is removed).
+    private int Count()
+    {
+        int n = 0;
+        for (int i = 0; i < rows.childCount; i++) if (IsGoal(rows.GetChild(i))) n++;
+        return n;
+    }
+    private static bool IsGoal(Transform t) => t.localScale.x > 0.98f || !t.gameObject.activeSelf;
+
     private void Apply()
     {
-        if (rows == null) return;
-        if (header != null) header.enabled = !collapsed;
-        if (headerText != null) headerText.enabled = !collapsed;
-        var p = rows.anchoredPosition;
-        float y = collapsed ? rowsOpenY + (header != null ? header.rectTransform.rect.height + 4f : 0f) : rowsOpenY;
-        if (!Mathf.Approximately(p.y, y)) rows.anchoredPosition = new Vector2(p.x, y);
-
-        bool shownOne = false;
+        int n = Count(), k = 0;
         for (int i = 0; i < rows.childCount; i++)
         {
             var child = rows.GetChild(i);
-            bool finishing = child.localScale.x < 0.99f && child.gameObject.activeSelf && shownOne;
-            bool show = !collapsed || (!shownOne);
-            if (child.gameObject.activeSelf != show && !finishing) child.gameObject.SetActive(show);
-            if (show) shownOne = true;
+            if (!IsGoal(child)) continue; // let a finished goal play its shrink animation
+            bool show = k == page; k++;
+            if (child.gameObject.activeSelf != show) child.gameObject.SetActive(show);
         }
+        if (headerText != null)
+        {
+            string t = n > 1 ? $"OBJECTIVE {page + 1}/{n}" : n == 1 ? "LAST OBJECTIVE" : "OBJECTIVES";
+            if (headerText.text != t) headerText.text = t;
+        }
+        if (prevButton != null) { prevButton.gameObject.SetActive(n > 1); nextButton.gameObject.SetActive(n > 1); }
+        UpdateDots(n);
+    }
+
+    // ---------- arrows and dots, made at runtime so the scene needs no changes
+    private void BuildArrows()
+    {
+        if (header == null) return;
+        prevButton = Arrow("Prev", "<", new Vector2(0f, 0.5f), new Vector2(22f, 0f), Prev);
+        nextButton = Arrow("Next", ">", new Vector2(1f, 0.5f), new Vector2(-22f, 0f), Next);
+    }
+
+    private Button Arrow(string name, string glyph, Vector2 anchor, Vector2 pos, UnityEngine.Events.UnityAction onClick)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        var rt = (RectTransform)go.transform; rt.SetParent(header.transform, false);
+        rt.anchorMin = rt.anchorMax = anchor; rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = pos; rt.sizeDelta = new Vector2(40f, 40f);
+        go.GetComponent<Image>().color = new Color(0, 0, 0, 0);
+        var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+        label.rectTransform.SetParent(rt, false); label.rectTransform.anchorMin = Vector2.zero; label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+        if (headerText != null) { label.font = headerText.font; label.fontSharedMaterial = headerText.fontSharedMaterial; label.color = headerText.color; }
+        label.text = glyph; label.fontSize = 30; label.alignment = TextAlignmentOptions.Center; label.raycastTarget = false;
+        var b = go.GetComponent<Button>(); b.onClick.AddListener(onClick);
+        return b;
+    }
+
+    private void BuildDots()
+    {
+        if (header == null) return;
+        var go = new GameObject("GoalDots", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+        var bg = go.GetComponent<Image>(); bg.color = new Color(1f, 0.96f, 0.86f, 0.95f); bg.sprite = null; bg.raycastTarget = false;
+        var fit = go.GetComponent<ContentSizeFitter>(); fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize; fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        dots = (RectTransform)go.transform; dots.SetParent(header.transform, false);
+        dots.anchorMin = dots.anchorMax = new Vector2(0.5f, 1f); dots.pivot = new Vector2(0.5f, 1f); dots.sizeDelta = new Vector2(200f, 10f);
+        var h = go.GetComponent<HorizontalLayoutGroup>(); h.spacing = 8f; h.padding = new RectOffset(10, 10, 5, 5); h.childAlignment = TextAnchor.MiddleCenter;
+        h.childControlWidth = h.childControlHeight = false; h.childForceExpandWidth = h.childForceExpandHeight = false;
+    }
+
+    private void UpdateDots(int n)
+    {
+        if (dots == null) return;
+        while (dots.childCount < n)
+        {
+            var d = new GameObject("Dot", typeof(RectTransform), typeof(Image)); var rt = (RectTransform)d.transform;
+            rt.SetParent(dots, false); rt.sizeDelta = new Vector2(12f, 12f);
+            var img = d.GetComponent<Image>(); img.sprite = DotSprite(); img.raycastTarget = false;
+        }
+        for (int i = 0; i < dots.childCount; i++)
+        {
+            var c = dots.GetChild(i); bool on = i < n;
+            if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on);
+            if (on) c.GetComponent<Image>().color = i == page ? DotOn : DotOff;
+        }
+        var pill = dots.GetComponent<Image>();
+        if (pill.sprite == null && rows.childCount > 0) { var src = rows.GetChild(0).GetComponentInChildren<Image>(true); if (src != null && src.sprite != null) { pill.sprite = src.sprite; pill.type = Image.Type.Sliced; pill.color = Color.white; } }
+        dots.gameObject.SetActive(n > 1);
+        // sit just under the visible goal
+        float below = (header.rectTransform.rect.height) + rows.rect.height + 8f;
+        dots.anchoredPosition = new Vector2(0f, -below);
+    }
+
+    private static Sprite dotSprite;
+    private static Sprite DotSprite()
+    {
+        if (dotSprite != null) return dotSprite;
+        foreach (var s in Resources.FindObjectsOfTypeAll<Sprite>()) if (s.name == "Knob") { dotSprite = s; break; }
+        return dotSprite;
+    }
+
+    private float CanvasScale()
+    {
+        var c = GetComponentInParent<Canvas>(); return c != null ? Mathf.Max(0.01f, c.rootCanvas.scaleFactor) : 1f;
     }
 }
 
-// Forwards taps on the objective rows to the card.
-public class ObjectiveCollapseRelay : MonoBehaviour, IPointerClickHandler
+// Forwards swipes on the goal rows to the card.
+public class ObjectiveCollapseRelay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     public ObjectiveCollapse owner;
-    public void OnPointerClick(PointerEventData eventData) { if (owner != null) owner.Toggle(); }
+    public void OnBeginDrag(PointerEventData e) { if (owner != null) owner.OnBeginDrag(e); }
+    public void OnDrag(PointerEventData e) { if (owner != null) owner.OnDrag(e); }
+    public void OnEndDrag(PointerEventData e) { if (owner != null) owner.OnEndDrag(e); }
 }

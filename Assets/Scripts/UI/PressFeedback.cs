@@ -69,7 +69,7 @@ public class PressFeedback : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
     private void SetPressed(bool value)
     {
         if (pressed == value || children == null) return;
-        if (value && children.Length != transform.childCount) CacheChildren();
+        if (value) CacheChildren(); // contents may have been re-laid out since the last press
         pressed = value;
         float sink = rect.rect.height * sinkFraction;
         for (int i = 0; i < children.Length; i++)

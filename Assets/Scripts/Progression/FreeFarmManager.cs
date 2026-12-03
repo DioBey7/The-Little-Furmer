@@ -409,11 +409,9 @@ public class FreeFarmManager : MonoBehaviour
         RefreshLand();
         DressNewLand(col, row);
         WriteSave();
-        if (FxManager.Instance != null)
-        {
-            Rect r = CellRect(col, row);
-            FxManager.Instance.PlayFx("UnlockArea", new Vector3(r.center.x, 0.2f, r.center.y));
-        }
+        Rect r = CellRect(col, row);
+        if (FxManager.Instance != null) FxManager.Instance.PlayFx("UnlockArea", new Vector3(r.center.x, 0.2f, r.center.y));
+        PlayBuildFx(Catalog != null ? Catalog.fxSparkle : null, new Vector3(r.center.x, 0.5f, r.center.y), 1.2f);
         LandBought?.Invoke(CellId(col, row));
         Changed?.Invoke();
     }
@@ -931,7 +929,7 @@ public class FreeFarmManager : MonoBehaviour
         save.placed.RemoveAll(x => x.uid == po.Uid);
         placedObjects.Remove(po.Uid);
         Unregister(po.gameObject);
-        if (FxManager.Instance != null) FxManager.Instance.PlayFx("UnlockArea", po.transform.position);
+        PlayBuildFx(Catalog != null ? Catalog.fxRemove : null, po.transform.position, Mathf.Clamp(Mathf.Max(po.Footprint.width, po.Footprint.height) * 0.45f, 0.8f, 2.6f));
         Destroy(po.gameObject);
         if (refund > 0 && UiManager.Instance != null) UiManager.Instance.AddCash(refund);
         RefreshDecor();
@@ -965,12 +963,60 @@ public class FreeFarmManager : MonoBehaviour
 
         if (animate)
         {
+            // Drop in from a little above, squash on landing, then settle: a toy-like "plop".
             Vector3 s = go.transform.localScale;
-            go.transform.localScale = s * 0.01f;
-            go.transform.DOScale(s, 0.45f).SetEase(Ease.OutBack);
-            if (FxManager.Instance != null) FxManager.Instance.PlayFx("UnlockArea", go.transform.position);
+            Vector3 home = go.transform.position;
+            go.transform.localScale = new Vector3(s.x * 0.6f, s.y * 1.35f, s.z * 0.6f);
+            go.transform.position = home + Vector3.up * 2.2f;
+            DOTween.Sequence().SetTarget(go.transform)
+                .Append(go.transform.DOMove(home, 0.22f).SetEase(Ease.InQuad))
+                .Append(go.transform.DOScale(new Vector3(s.x * 1.18f, s.y * 0.78f, s.z * 1.18f), 0.08f))
+                .Append(go.transform.DOScale(s, 0.32f).SetEase(Ease.OutElastic, 1.1f, 0.35f));
+            float size = Mathf.Clamp(Mathf.Max(item.size.x, item.size.y) * 0.45f, 0.8f, 2.6f);
+            DOVirtual.DelayedCall(0.22f, () =>
+            {
+                if (go == null) return;
+                PlayBuildFx(Catalog != null ? Catalog.fxPlace : null, home, size);
+                PlayBuildFx(Catalog != null ? Catalog.fxSparkle : null, home + Vector3.up * 0.6f, size * 0.35f);
+                UiSkin.Play(UiSkin.Get() != null ? UiSkin.Get().sfxSparkle : null, 0.7f);
+            });
         }
         return po;
+    }
+
+    // ---------------- build effects (small pool, WebGL friendly) ----------------
+
+    private readonly Dictionary<GameObject, List<ParticleSystem>> fxPool = new Dictionary<GameObject, List<ParticleSystem>>();
+
+    public void PlayBuildFx(GameObject prefab, Vector3 pos, float scale)
+    {
+        if (prefab == null) return;
+        if (!fxPool.TryGetValue(prefab, out var list)) { list = new List<ParticleSystem>(); fxPool[prefab] = list; }
+        ParticleSystem ps = null;
+        foreach (var p in list) if (p != null && !p.IsAlive(true)) { ps = p; break; }
+        if (ps == null)
+        {
+            if (list.Count >= 6) ps = list[0];
+            else
+            {
+                GameObject go = Instantiate(prefab, transform);
+                ps = go.GetComponent<ParticleSystem>() ?? go.GetComponentInChildren<ParticleSystem>();
+                if (ps == null) { Destroy(go); return; }
+                foreach (var sub in go.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    var main = sub.main;
+                    main.loop = false;
+                    main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                    main.stopAction = ParticleSystemStopAction.None;
+                }
+                list.Add(ps);
+            }
+        }
+        ps.transform.SetPositionAndRotation(pos + Vector3.up * 0.15f, Quaternion.identity);
+        ps.transform.localScale = Vector3.one * scale;
+        ps.gameObject.SetActive(true);
+        ps.Clear(true);
+        ps.Play(true);
     }
 
     // Placed stations join the managers so customers, helpers and saves treat them like built-in ones.

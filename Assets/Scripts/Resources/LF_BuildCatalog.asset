@@ -37,6 +37,22 @@ MonoBehaviour:
     icon: {fileID: 21300000, guid: c0f4940fd66674044af79eca2470d505, type: 3}
     unique: 0
     size: {x: 4.5, y: 4.5}
+  - id: plot_potato
+    title: Potato Plot
+    category: 0
+    price: 800
+    prefab: {fileID: 7077991233062498724, guid: fc311b27c3ef80846a905fb754d06b20, type: 3}
+    icon: {fileID: 21300000, guid: 387313c12ac616941adf91e9f97803dd, type: 3}
+    unique: 0
+    size: {x: 4.5, y: 4.5}
+  - id: plot_onion
+    title: Onion Plot
+    category: 0
+    price: 1000
+    prefab: {fileID: 3849987014016877355, guid: e969828cdb643694abacb7a37d081733, type: 3}
+    icon: {fileID: 21300000, guid: 8ec6331e17d15fe429988412267e6ebe, type: 3}
+    unique: 0
+    size: {x: 4.5, y: 4.5}
   - id: stock_tomato
     title: Tomato Stock
     category: 1
@@ -341,5 +357,8 @@ MonoBehaviour:
   lawnMaterial: {fileID: 2100000, guid: 6d4aebad26e4e89498bc9d118e71ff2a, type: 2}
   pathMaterial: {fileID: 2100000, guid: 7a4860f7b94d6d04aa514f943aa2695c, type: 2}
   pathEdgeMaterial: {fileID: 2100000, guid: 1662783320647a742950f32784ff6b0f, type: 2}
+  fxPlace: {fileID: 187952, guid: c05e92eaee7a00844867e5edc8e0dde1, type: 3}
+  fxSparkle: {fileID: 1503414589296656, guid: 505f0a9187a0d514ca9afdc34c51a984, type: 3}
+  fxRemove: {fileID: 165672, guid: 146d2ff25be0f824fa285b16b2915ff3, type: 3}
   ghostValidMaterial: {fileID: 2100000, guid: 14b259cc7afe0ad4a8ce46ced89c042b, type: 2}
   ghostInvalidMaterial: {fileID: 2100000, guid: bd0ac7e7242252b4bb907848b7021aee, type: 2}

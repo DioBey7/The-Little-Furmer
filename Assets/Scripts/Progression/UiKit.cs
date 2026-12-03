@@ -100,10 +100,11 @@ public static class UiKit
 
         float pad = size.y * 0.12f;
         bool hasLabel = !string.IsNullOrEmpty(label);
+        Image ic = null;
         if (icon != null)
         {
             float s = hasLabel ? size.y * 0.58f : size.y * 0.66f;
-            Image ic = Image(img.transform, "Icon", icon, Color.white, false);
+            ic = Image(img.transform, "Icon", icon, Color.white, false);
             if (hasLabel) ic.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(pad + 6f, size.y * 0.05f), new Vector2(s, s));
             else ic.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, size.y * 0.05f), new Vector2(s, s));
         }
@@ -113,6 +114,8 @@ public static class UiKit
             t.enableWordWrapping = false; // one line; long labels shrink a little instead of wrapping
             float left = icon != null ? pad + size.y * 0.58f + 10f : pad;
             t.rectTransform.Stretch(left, pad, pad * 0.6f, pad * 1.1f);
+            // Icon + text are centered together on the button face instead of icon-left / text-right.
+            if (ic != null) ButtonContentLayout.Attach(img.rectTransform, ic.rectTransform, t, pad + 4f);
         }
 
         if (onClick != null) btn.onClick.AddListener(onClick);

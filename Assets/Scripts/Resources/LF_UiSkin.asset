@@ -68,14 +68,16 @@ MonoBehaviour:
   iconPerk: {fileID: 21300000, guid: ef7504d905fce4242a6b007e230ee86f, type: 3}
   cashIcon: {fileID: 2800000, guid: 28c741c9cffa55345b3cce47020828e3, type: 3}
   iconCash: {fileID: 21300000, guid: df1cb6cc164dfb34384c1f54de57c52a, type: 3}
-  sfxOpen: {fileID: 8300000, guid: 495fe74373f7b97439a8c2a0a69d1219, type: 3}
-  sfxClose: {fileID: 8300000, guid: f0351075f2fadd342952508d9530bf75, type: 3}
-  sfxTab: {fileID: 8300000, guid: f0351075f2fadd342952508d9530bf75, type: 3}
-  sfxPlace: {fileID: 8300000, guid: caf35ec7d72218545a7b0a2f2d064186, type: 3}
-  sfxRotate: {fileID: 8300000, guid: 141c088cd9e8c0446883f6d081486d4e, type: 3}
-  sfxRemove: {fileID: 8300000, guid: 6e910fb6074f775478987a8305bafe79, type: 3}
-  sfxInvalid: {fileID: 8300000, guid: 0039d441e8c37a648ae3f75e4aaa57c2, type: 3}
+  sfxOpen: {fileID: 8300000, guid: d7903d342cfe3bd4c89cf7cb0c36b90e, type: 3}
+  sfxClose: {fileID: 8300000, guid: fb23a0c67b183214ca6dc8defc41b781, type: 3}
+  sfxTab: {fileID: 8300000, guid: 6bf3c14df174d8a43947715959da1344, type: 3}
+  sfxPlace: {fileID: 8300000, guid: 5d3246f71c169774d82dd977b61749ee, type: 3}
+  sfxRotate: {fileID: 8300000, guid: 45b63ce2e9fbd6d439afa4da6c6bc1fc, type: 3}
+  sfxRemove: {fileID: 8300000, guid: 5c30bad07b5f21b4a87b94be826728f5, type: 3}
+  sfxInvalid: {fileID: 8300000, guid: 6b708a2f118d53e43ab2cfc7a2259d36, type: 3}
   sfxClaim: {fileID: 8300000, guid: 6e910fb6074f775478987a8305bafe79, type: 3}
   sfxChallenge: {fileID: 8300000, guid: a6bb3686569236c47b8b7e1284f836d6, type: 3}
   sfxUnlock: {fileID: 8300000, guid: 65c45c611d2f9cb44af410211c759375, type: 3}
-  sfxLand: {fileID: 8300000, guid: 71c5f242c46007c408d6874e2ef0e6f2, type: 3}
+  sfxLand: {fileID: 8300000, guid: 1445bd9d9ffff994c97bbf265aa82bd2, type: 3}
+  sfxSparkle: {fileID: 8300000, guid: 9f075b4f044b1c14eaf24184c6ec11b1, type: 3}
+  sfxTick: {fileID: 8300000, guid: 6bf3c14df174d8a43947715959da1344, type: 3}

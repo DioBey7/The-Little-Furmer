@@ -607,6 +607,11 @@ public class AiWorker : MonoBehaviour
 
         if (FieldManager.Instance != null) FieldManager.Instance.ReportItemCollected(cropObject);
 
+        // A helper's harvest is the farm's harvest: it counts toward "Harvest ..." objectives
+        // (and the Goals board) exactly like a crop the player picks up.
+        if (ObjectiveManager.Instance != null)
+            ObjectiveManager.Instance.ProgressObjective(Level.ObjectiveType.HarvestItem, 1, itemComp.ItemType);
+
         if (backpackParent != null)
         {
             cropObject.transform.SetParent(backpackParent, true);

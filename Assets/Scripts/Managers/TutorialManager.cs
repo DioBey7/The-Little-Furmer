@@ -12,7 +12,10 @@ public class TutorialManager : MonoBehaviour
     public TutorialStep currentStep = TutorialStep.None;
 
     [Header("Debug & Calibration")]
-    public bool forceTutorial = false;
+    // Was "forceTutorial", which was left ticked in the scene and made every level replay its
+    // tutorial after CONTINUE. Renamed so that stale value is dropped; it only works in the Editor.
+    [Tooltip("Editor testing only: replay the tutorial every time a level loads.")]
+    public bool replayTutorialInEditor = false;
     public Vector3 arrowRotationOffset = new Vector3(0f, 0f, 0f);
     public float arrowOrbitRadius = 1.35f;
     public float arrowHeightOffset = 0.25f;
@@ -121,7 +124,8 @@ public class TutorialManager : MonoBehaviour
         if (LevelManager.Instance != null)
             currentLevelIndex = LevelManager.Instance.CurrentLevelIndex;
 
-        if (!forceTutorial && PlayerPrefs.GetInt($"TutorialCompleted_Lvl{currentLevelIndex}", 0) == 1)
+        bool replay = Application.isEditor && replayTutorialInEditor;
+        if (!replay && PlayerPrefs.GetInt($"TutorialCompleted_Lvl{currentLevelIndex}", 0) == 1)
         {
             CompleteTutorial(false, false);
             return;

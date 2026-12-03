@@ -16,6 +16,7 @@ public class GameManager : MonoBehaviour
     public bool isGameActive = false;
 
     private string savePath;
+    private const string WebSaveKey = "LF_GameSave";
     private bool isSavePending = false;
 
     private void Awake()
@@ -70,7 +71,14 @@ public class GameManager : MonoBehaviour
         // While the Free Farm is open its run data lives in Data; the file keeps the story's values.
         GameData toWrite = FreeFarmManager.IsActive ? FreeFarmManager.Instance.ComposeStorySave(Data) : Data;
         string json = JsonUtility.ToJson(toWrite, true);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // In the browser, files under persistentDataPath only reach IndexedDB when the page syncs
+        // them, so a closed tab could lose the save. PlayerPrefs.Save() always writes through.
+        PlayerPrefs.SetString(WebSaveKey, json);
+        PlayerPrefs.Save();
+#else
         File.WriteAllText(savePath, json);
+#endif
         isSavePending = false;
     }
 
@@ -97,10 +105,22 @@ public class GameManager : MonoBehaviour
         }
 #endif
 
-        if (File.Exists(savePath))
+        string saved = null;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        saved = PlayerPrefs.GetString(WebSaveKey, null);
+#endif
+        if (string.IsNullOrEmpty(saved) && File.Exists(savePath)) saved = File.ReadAllText(savePath);
+
+        GameData loaded = null;
+        if (!string.IsNullOrEmpty(saved))
         {
-            string json = File.ReadAllText(savePath);
-            Data = JsonUtility.FromJson<GameData>(json);
+            try { loaded = JsonUtility.FromJson<GameData>(saved); }
+            catch (System.Exception e) { Debug.LogWarning("Save could not be read, starting fresh: " + e.Message); }
+        }
+
+        if (loaded != null)
+        {
+            Data = loaded;
         }
         else
         {

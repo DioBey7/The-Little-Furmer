@@ -32,6 +32,78 @@ public class Field : MonoBehaviour
 
     private float cachedGrowthDuration = 3f;
 
+    // Every crop plot shows its fill count on the same wooden tag: centred under the plot,
+    // a fixed distance in front of it and the same size in every level (and Free Farm plots).
+    private const float CounterTagDepth = 2.45f;   // plot centre to tag centre, along -Z
+    private const float CounterTagHeight = 0.12f;
+    private const float CounterTagWidth = 1.7f;    // world units
+    private const float CounterTagTall = 0.72f;
+
+    private void Awake()
+    {
+        for (int c = 0; c < cropAreas.Count; c++) BuildCounterTag(cropAreas[c]);
+    }
+
+    private void BuildCounterTag(CropArea area)
+    {
+        TMP_Text old = area.localDirtCounterText;
+        if (old == null || old is TextMeshProUGUI || area.dirtPoints.Count == 0) return;
+
+        Bounds b = new Bounds();
+        bool any = false;
+        foreach (Transform d in area.dirtPoints)
+        {
+            if (d == null) continue;
+            if (!any) { b = new Bounds(d.position, Vector3.zero); any = true; }
+            else b.Encapsulate(d.position);
+        }
+        if (!any) return;
+
+        var go = new GameObject("CounterTag", typeof(RectTransform), typeof(Canvas));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(old.transform.parent, false);
+        rt.position = new Vector3(b.center.x, b.center.y + CounterTagHeight, b.center.z - CounterTagDepth);
+        rt.rotation = Quaternion.Euler(90f, 0f, 0f);
+        Vector3 ps = rt.parent != null ? rt.parent.lossyScale : Vector3.one;
+        rt.localScale = new Vector3(0.01f / Mathf.Max(0.0001f, Mathf.Abs(ps.x)), 0.01f / Mathf.Max(0.0001f, Mathf.Abs(ps.y)), 0.01f / Mathf.Max(0.0001f, Mathf.Abs(ps.z)));
+        rt.sizeDelta = new Vector2(CounterTagWidth * 100f, CounterTagTall * 100f);
+        go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+
+        UiSkin skin = UiSkin.Get();
+        var bg = new GameObject("Plank", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+        var brt = (RectTransform)bg.transform;
+        brt.SetParent(rt, false);
+        brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one; brt.offsetMin = brt.offsetMax = Vector2.zero;
+        var img = bg.GetComponent<UnityEngine.UI.Image>();
+        img.raycastTarget = false;
+        if (skin != null && skin.titleBar != null)
+        {
+            img.sprite = skin.titleBar;
+            img.type = UnityEngine.UI.Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1.6f;
+        }
+        else img.color = new Color32(110, 72, 40, 235);
+
+        var tgo = new GameObject("Count", typeof(RectTransform));
+        var trt = (RectTransform)tgo.transform;
+        trt.SetParent(rt, false);
+        trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
+        trt.offsetMin = new Vector2(10f, 4f); trt.offsetMax = new Vector2(-10f, -2f);
+        var t = tgo.AddComponent<TextMeshProUGUI>();
+        t.font = skin != null && skin.font != null ? skin.font : old.font;
+        if (skin != null && skin.outlineMaterial != null) t.fontSharedMaterial = skin.outlineMaterial;
+        t.alignment = TextAlignmentOptions.Center;
+        t.enableWordWrapping = false;
+        t.enableAutoSizing = true;
+        t.fontSizeMax = 50f; t.fontSizeMin = 30f; t.fontSize = 50f;
+        t.color = UiSkin.Cream;
+        t.raycastTarget = false;
+        t.text = old.text;
+
+        old.gameObject.SetActive(false);
+        area.localDirtCounterText = t;
+    }
+
     private void Start()
     {
         if (LevelManager.Instance != null && LevelManager.Instance.CurrentLevelConfig != null)
@@ -299,7 +371,9 @@ public class Field : MonoBehaviour
         if (area.localDirtCounterText != null)
         {
             int currentLimit = GetActiveCapacity(area);
-            area.localDirtCounterText.text = (area.currentReadyCount >= currentLimit && currentLimit > 0) ? "FULL" : $"{area.currentReadyCount.ToString()}/{currentLimit.ToString()}";
+            bool full = area.currentReadyCount >= currentLimit && currentLimit > 0;
+            area.localDirtCounterText.text = full ? "FULL" : $"{area.currentReadyCount.ToString()}/{currentLimit.ToString()}";
+            area.localDirtCounterText.color = full ? UiSkin.Gold : UiSkin.Cream;
         }
     }
 

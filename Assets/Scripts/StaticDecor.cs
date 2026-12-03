@@ -8,6 +8,9 @@ public class StaticDecor : MonoBehaviour
 {
     private void Start()
     {
+        // Solid dressing gets its NavMesh blockers while the meshes are still separate.
+        Level level = GetComponentInParent<Level>();
+        PropBlockers.Apply(transform, level != null ? level.transform : transform.root);
         StaticBatchingUtility.Combine(gameObject);
     }
 }

@@ -35,6 +35,11 @@ public class SupportUI : MonoBehaviour
     private Sprite heart;
     private float timeScaleBefore = 1f;
 
+    // Gift card button row (COLLECT, gap, TIP ON ITCH.IO), centred on the panel.
+    private const float GiftCollectWidth = 340f;
+    private const float GiftTipWidth = 400f;
+    private const float GiftRowGap = 28f;
+
     private const string Pitch =
         "The Little Furmer is free to play, with no ads.\n" +
         "Enjoying your farm? Leave a tip of any size on our itch.io page. " +
@@ -160,7 +165,7 @@ public class SupportUI : MonoBehaviour
         openLink.Opened = OnOpened;
 
         collectButton = UiKit.Button(p.transform, "Collect", skin.buttonGreen, new Vector2(340f, 116f), "COLLECT", 46f, skin.iconCash, Close);
-        ((RectTransform)collectButton.transform).Place(new Vector2(0.5f, 0f), new Vector2(1f, 0f), new Vector2(-14f, 74f), new Vector2(340f, 116f));
+        ((RectTransform)collectButton.transform).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-(GiftCollectWidth + GiftRowGap + GiftTipWidth) / 2f + GiftCollectWidth / 2f, 74f), new Vector2(GiftCollectWidth, 116f));
 
         TMP_Text note = UiKit.Text(p.transform, "Note", "Opens in a new browser tab. The game stays free either way.", 30f, UiSkin.Muted, false);
         note.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(820f, 44f));
@@ -210,7 +215,10 @@ public class SupportUI : MonoBehaviour
         UiKit.SetLabel(openButton, "TIP ON ITCH.IO");
         UiKit.SetSprite(openButton, skin.buttonYellow);
         collectButton.gameObject.SetActive(true);
-        ((RectTransform)openButton.transform).Place(new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(14f, 74f), new Vector2(400f, 116f));
+        // COLLECT and TIP ON ITCH.IO as one row centred on the panel.
+        float row = GiftCollectWidth + GiftRowGap + GiftTipWidth;
+        ((RectTransform)collectButton.transform).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-row / 2f + GiftCollectWidth / 2f, 74f), new Vector2(GiftCollectWidth, 116f));
+        ((RectTransform)openButton.transform).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(row / 2f - GiftTipWidth / 2f, 74f), new Vector2(GiftTipWidth, 116f));
         Show();
     }
 

@@ -296,8 +296,17 @@ public partial class ProgressionUI : MonoBehaviour
         farmSub.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(166f, 2f), new Vector2(640f, 64f));
         farmButton = UiKit.Button(card.transform, "Play", skin.buttonGreen, new Vector2(300f, 116f), "PLAY", 48f, skin.iconPlay, OnFarmButton);
         ((RectTransform)farmButton.transform).Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-26f, 4f), new Vector2(300f, 116f));
+        // Centre the lock / play icon and the "0/12" label on the raised face of the button, not
+        // on the whole sprite (its thick bottom edge pulled them down).
+        LiftContent(farmButton.transform, "Icon", 8f);
+        LiftContent(farmButton.transform, "Label", 12f);
 
         board.SetActive(false);
+    }
+
+    private static void LiftContent(Transform button, string child, float up)
+    {
+        if (button.Find(child) is RectTransform rt) rt.anchoredPosition += new Vector2(0f, up);
     }
 
     private Row BuildRow(Transform parent, ChallengeManager.Challenge c)

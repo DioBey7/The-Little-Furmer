@@ -31,13 +31,14 @@ public partial class ProgressionUI
             return;
         }
 
-        // A save exists: PLAY becomes SAVES, and NEW GAME sits between it and OPTIONS.
+        // A save exists: PLAY becomes CONTINUE (straight back to the farm), and NEW GAME sits
+        // between it and OPTIONS.
         if (startBtn != null)
         {
             startBtn.onClick = new Button.ButtonClickedEvent();
-            startBtn.onClick.AddListener(OpenSaves);
+            startBtn.onClick.AddListener(ContinueSave);
         }
-        SetMenuLabel(start, "SAVES", skin.iconHome);
+        SetMenuLabel(start, "CONTINUE", skin.iconPlay);
 
         GameObject ng = Instantiate(options.gameObject, start.parent);
         ng.name = "NewGame";
@@ -74,19 +75,8 @@ public partial class ProgressionUI
         b.localScale = Vector3.zero;
         yield return null;
         RectTransform column = (RectTransform)a.parent;
-        var vlg = column.GetComponent<VerticalLayoutGroup>();
-        if (vlg != null) vlg.spacing = 16f;
-        foreach (RectTransform r in new[] { a, b, c }) r.sizeDelta = new Vector2(r.sizeDelta.x, 112f);
-        column.anchorMin = column.anchorMax = new Vector2(0.5f, 0.36f);
-        LayoutRebuilder.ForceRebuildLayoutImmediate(column);
-
-        Transform card = column.Find("MenuCard");
-        if (card is RectTransform cr)
-        {
-            float top = a.anchoredPosition.y + 56f, bottom = c.anchoredPosition.y - 56f;
-            cr.anchoredPosition = new Vector2(cr.anchoredPosition.x, (top + bottom) * 0.5f);
-            cr.sizeDelta = new Vector2(cr.sizeDelta.x, top - bottom + 56f);
-        }
+        column.anchorMin = column.anchorMax = new Vector2(Screen.width > Screen.height ? MenuManager.MenuColumnX : 0.5f, 0.36f);
+        MenuManager.LayoutMenuButtons(new[] { a, b, c });
         b.DOScale(1f, 0.45f).SetEase(Ease.OutBack).SetDelay(0.5f).SetUpdate(true);
     }
 

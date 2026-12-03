@@ -20,6 +20,9 @@ public class MenuShowcase : MonoBehaviour
     [Tooltip("Shifts the framing so the character sits right of centre, leaving room for the title and buttons.")]
     [SerializeField] private float sideOffset = 0f;
 
+    /// <summary>Moves the farmer left (positive) or right of centre in the menu shot.</summary>
+    public float SideOffset { get => sideOffset; set => sideOffset = value; }
+
     private Quaternion gameRotation;
     private bool showing;
     private float time;

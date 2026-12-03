@@ -94,6 +94,12 @@ public class SupportUI : MonoBehaviour
             scaler.referenceResolution = sourceScaler.referenceResolution;
             scaler.matchWidthOrHeight = sourceScaler.matchWidthOrHeight;
         }
+        // The settings card has its own SUPPORT button: hide the corner one behind it.
+        if (menuButton != null && menu != null && menu.optionsPanel != null)
+        {
+            bool show = GameLinks.HasItchPage && !menu.optionsPanel.gameObject.activeSelf;
+            if (menuButton.gameObject.activeSelf != show) menuButton.gameObject.SetActive(show);
+        }
     }
 
     // ======================= building =======================
@@ -154,8 +160,8 @@ public class SupportUI : MonoBehaviour
         collectButton = UiKit.Button(p.transform, "Collect", skin.buttonGreen, new Vector2(340f, 116f), "COLLECT", 46f, skin.iconCash, Close);
         ((RectTransform)collectButton.transform).Place(new Vector2(0.5f, 0f), new Vector2(1f, 0f), new Vector2(-14f, 74f), new Vector2(340f, 116f));
 
-        TMP_Text note = UiKit.Text(p.transform, "Note", "Opens in a new browser tab. The game stays free either way.", 24f, UiSkin.Muted, false);
-        note.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(760f, 36f));
+        TMP_Text note = UiKit.Text(p.transform, "Note", "Opens in a new browser tab. The game stays free either way.", 30f, UiSkin.Muted, false);
+        note.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(820f, 44f));
 
         modal.SetActive(false);
     }

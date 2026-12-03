@@ -238,6 +238,7 @@ public class UiManager : MonoBehaviour
     {
         if (isTransitioning) return;
         currentCash += amount;
+        if (amount > 0) earnedThisLevel += amount;
 
         if (GameManager.Instance != null) GameManager.Instance.Data.currentCash = currentCash;
 
@@ -408,6 +409,7 @@ public class UiManager : MonoBehaviour
     private void SetupObjectiveUI()
     {
         isTransitioning = false;
+        earnedThisLevel = 0;
         if (objectivePanelParent == null) return;
 
         foreach (Transform child in objectivePanelParent)
@@ -482,7 +484,14 @@ public class UiManager : MonoBehaviour
                     Sequence seq = DOTween.Sequence();
                     seq.SetUpdate(true);
 
-                    textComp.color = Color.green;
+                    // Finished: the card turns green before it slides away (the objectives card shows it).
+                    if (rootUI.GetComponent<ObjectiveFinished>() == null) rootUI.gameObject.AddComponent<ObjectiveFinished>();
+                    rootUI.gameObject.SetActive(true);
+                    textComp.color = new Color32(46, 110, 18, 255);
+                    textComp.text = "DONE!  " + System.Text.RegularExpressions.Regex.Replace(GetFormattedObjectiveText(objective), "<[^>]+>", "").Split('\n')[0];
+                    Transform bgT = rootUI.Find("ProgresBarBG"); Image rowBg = bgT != null ? bgT.GetComponent<Image>() : rootUI.GetComponentInChildren<Image>(true);
+                    if (rowBg != null) rowBg.DOColor(new Color32(198, 238, 150, 255), 0.2f).SetUpdate(true);
+                    seq.PrependInterval(0.6f); // hold the green card long enough to be read
 
                     if (SoundManager.Instance != null && SoundManager.Instance.objectiveCompleteClip != null)
                     {
@@ -514,12 +523,26 @@ public class UiManager : MonoBehaviour
         }
     }
 
+    // ---------------- level complete ----------------
+    private int earnedThisLevel;
+    private RectTransform completeStars, completeEarned, confettiLayer;
+    private TMP_Text completeEarnedText;
+    private readonly List<CanvasGroup> hiddenHud = new List<CanvasGroup>();
+
+    private static readonly string[] NextTeasers =
+    {
+        "New crops to grow!",
+        "Hire helpers to farm for you!",
+        "Shops, upgrades and bigger profits!",
+    };
+
     public void ShowLevelCompletePopup()
     {
         isTransitioning = true;
 
         // The tutorial banner sits on the same canvas; keep it from drawing over the popup.
         if (TutorialManager.Instance != null) TutorialManager.Instance.HideForLevelComplete();
+        HideHudForPopup(true);
 
         // Confetti in the world, in front of the camera, behind the popup.
         Camera cam = Camera.main;
@@ -540,29 +563,48 @@ public class UiManager : MonoBehaviour
         if (levelCompletePopup != null)
         {
             Transform popup = levelCompletePopup.transform;
+            EnsureCompleteExtras();
 
             // Tease what comes next so the player wants to press Continue.
             Transform sub = popup.Find("SubText");
             if (sub != null && sub.TryGetComponent(out TMP_Text subText) && LevelManager.Instance != null)
             {
                 int next = LevelManager.Instance.CurrentLevelIndex + 2;
-                string[] teasers = { "New crops are waiting!", "Hire helpers to farm for you!", "Bigger farm, bigger profits!" };
-                subText.text = $"Level {next} is ready.\n<size=80%>{teasers[(next - 2) % teasers.Length]}</size>";
+                subText.text = $"<color=#5A3820>NEXT: LEVEL {next}</color>\n<size=82%>{NextTeasers[(next - 2) % NextTeasers.Length]}</size>";
             }
+            if (completeEarnedText != null) completeEarnedText.text = "$" + FormatMoney(LevelEarnings());
+
             popup.DOKill(true);
             popup.SetAsLastSibling();
             popup.localScale = Vector3.zero;
             levelCompletePopup.SetActive(true);
 
             Sequence seq = DOTween.Sequence().SetUpdate(true).SetTarget(popup);
-            seq.Append(popup.DOScale(Vector3.one, 0.5f).SetEase(Ease.OutBack));
+            seq.Append(popup.DOScale(Vector3.one * popupScale, 0.5f).SetEase(Ease.OutBack));
 
-            TMP_Text title = levelCompletePopup.GetComponentInChildren<TMP_Text>(true);
+            TMP_Text title = popup.Find("TitleBar") != null ? popup.Find("TitleBar").GetComponentInChildren<TMP_Text>(true) : levelCompletePopup.GetComponentInChildren<TMP_Text>(true);
             if (title != null)
             {
                 title.transform.DOKill(true);
                 title.transform.localScale = Vector3.one;
                 seq.Append(title.transform.DOPunchScale(Vector3.one * 0.2f, 0.4f, 6, 0.6f));
+            }
+
+            // Stars pop in one after another.
+            if (completeStars != null)
+            {
+                for (int i = 0; i < completeStars.childCount; i++)
+                {
+                    Transform s = completeStars.GetChild(i);
+                    s.DOKill(); s.localScale = Vector3.zero;
+                    seq.Insert(0.45f + i * 0.16f, s.DOScale(1f, 0.35f).SetEase(Ease.OutBack));
+                    seq.InsertCallback(0.45f + i * 0.16f, () => { if (SoundManager.Instance != null) SoundManager.Instance.PlayUIClickSound(); });
+                }
+            }
+            if (completeEarned != null)
+            {
+                completeEarned.localScale = Vector3.zero;
+                seq.Insert(0.95f, completeEarned.DOScale(1f, 0.3f).SetEase(Ease.OutBack));
             }
 
             Button continueButton = levelCompletePopup.GetComponentInChildren<Button>(true);
@@ -576,6 +618,111 @@ public class UiManager : MonoBehaviour
                     if (btn != null) btn.DOScale(1.06f, 0.6f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true);
                 });
             }
+            PlayUiConfetti();
+        }
+    }
+
+    private int LevelEarnings()
+    {
+        int earned = earnedThisLevel;
+        if (ObjectiveManager.Instance != null && ObjectiveManager.Instance.currentObjectives != null)
+            foreach (var o in ObjectiveManager.Instance.currentObjectives)
+                if (o.type == Level.ObjectiveType.EarnMoney) earned = Mathf.Max(earned, o.currentAmount);
+        return earned;
+    }
+
+    private float popupScale = 1f;
+
+    // Stars over the title, an "EARNED" line and a confetti layer, added once to the scene's popup.
+    private void EnsureCompleteExtras()
+    {
+        if (completeStars != null || levelCompletePopup == null) return;
+        UiSkin skin = UiSkin.Get();
+        var popup = (RectTransform)levelCompletePopup.transform;
+        popupScale = popup.localScale.x > 0.01f ? popup.localScale.x : 1.25f;
+        popup.sizeDelta = new Vector2(popup.sizeDelta.x, 500f);
+
+        // Layout: title bar, earned line, next-level line, continue button.
+        Transform sub = popup.Find("SubText");
+        if (sub is RectTransform subRt)
+        {
+            subRt.anchoredPosition = new Vector2(0f, -38f); subRt.sizeDelta = new Vector2(640f, 92f);
+            if (subRt.TryGetComponent(out TMP_Text st)) { st.fontSize = 38f; st.enableAutoSizing = true; st.fontSizeMax = 38f; st.fontSizeMin = 24f; st.lineSpacing = -8f; }
+        }
+        Transform cont = popup.Find("ContinueButton");
+        if (cont is RectTransform contRt) contRt.anchoredPosition = new Vector2(0f, -164f);
+
+        if (skin == null) return;
+        completeStars = UiKit.Rect("Stars", popup).Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(360f, 110f));
+        float[] xs = { -118f, 0f, 118f }, ys = { -8f, 14f, -8f }, ss = { 84f, 112f, 84f }, rz = { 14f, 0f, -14f };
+        for (int i = 0; i < 3; i++)
+        {
+            Image s = UiKit.Image(completeStars, "Star" + i, skin.iconStar, Color.white, false);
+            s.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(xs[i], ys[i]), new Vector2(ss[i], ss[i]));
+            s.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rz[i]);
+        }
+
+        Image pill = UiKit.Image(popup, "Earned", skin.titleBar, Color.white, true);
+        completeEarned = pill.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 64f), new Vector2(440f, 84f));
+        Image cash = UiKit.Image(pill.transform, "Cash", skin.iconCash, Color.white, false);
+        cash.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 3f), new Vector2(58f, 58f));
+        TMP_Text label = UiKit.Text(pill.transform, "Label", "EARNED", 30f, UiSkin.Cream, true, TextAlignmentOptions.Left);
+        label.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(88f, 3f), new Vector2(150f, 50f));
+        completeEarnedText = UiKit.Text(pill.transform, "Amount", "$0", 46f, UiSkin.Gold, true, TextAlignmentOptions.Right);
+        completeEarnedText.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24f, 3f), new Vector2(200f, 60f));
+
+        confettiLayer = UiKit.Rect("UiConfetti", popup.parent);
+        confettiLayer.Stretch();
+    }
+
+    private void PlayUiConfetti()
+    {
+        if (confettiLayer == null) return;
+        confettiLayer.gameObject.SetActive(true);
+        confettiLayer.SetSiblingIndex(levelCompletePopup.transform.GetSiblingIndex()); // above the dimmer, below the card
+        foreach (Transform c in confettiLayer) { c.DOKill(); Destroy(c.gameObject); }
+        Color[] colors = { UiSkin.Gold, UiSkin.Leaf, new Color32(232, 70, 60, 255), new Color32(80, 160, 235, 255), UiSkin.Cream };
+        Rect area = confettiLayer.rect;
+        for (int i = 0; i < 46; i++)
+        {
+            Image bit = UiKit.Image(confettiLayer, "Bit", null, colors[i % colors.Length], false);
+            RectTransform r = bit.rectTransform;
+            float x = Random.Range(area.xMin, area.xMax);
+            r.Place(new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Random.Range(12f, 20f), Random.Range(20f, 32f)));
+            r.anchorMin = r.anchorMax = new Vector2(0.5f, 1f);
+            r.anchoredPosition = new Vector2(x - area.center.x, Random.Range(20f, 160f));
+            r.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            float fall = area.height + 200f, dur = Random.Range(2.2f, 3.4f), delay = Random.Range(0f, 0.6f);
+            r.DOAnchorPosY(r.anchoredPosition.y - fall, dur).SetDelay(delay).SetEase(Ease.InQuad).SetUpdate(true);
+            r.DOAnchorPosX(r.anchoredPosition.x + Random.Range(-140f, 140f), dur).SetDelay(delay).SetEase(Ease.InOutSine).SetUpdate(true);
+            r.DOLocalRotate(new Vector3(0f, 0f, Random.Range(-720f, 720f)), dur, RotateMode.FastBeyond360).SetDelay(delay).SetUpdate(true)
+                .OnComplete(() => { if (r != null) Destroy(r.gameObject); });
+        }
+    }
+
+    // While the card is up the HUD (cash, level, objectives, buttons) fades out so only the card shows.
+    private void HideHudForPopup(bool hide)
+    {
+        if (hide)
+        {
+            hiddenHud.Clear();
+            foreach (Transform child in transform)
+            {
+                if (!child.gameObject.activeSelf) continue;
+                if (levelCompletePopup != null && child == levelCompletePopup.transform) continue;
+                if (levelCompleteBackdrop != null && child == levelCompleteBackdrop.transform) continue;
+                if (confettiLayer != null && child == confettiLayer) continue;
+                var g = child.GetComponent<CanvasGroup>();
+                if (g == null) g = child.gameObject.AddComponent<CanvasGroup>();
+                if (g.alpha < 0.01f) continue;
+                g.DOKill(); g.DOFade(0f, 0.25f).SetUpdate(true);
+                hiddenHud.Add(g);
+            }
+        }
+        else
+        {
+            foreach (var g in hiddenHud) if (g != null) { g.DOKill(); g.DOFade(1f, 0.3f).SetUpdate(true); }
+            hiddenHud.Clear();
         }
     }
 
@@ -592,6 +739,11 @@ public class UiManager : MonoBehaviour
             }
             levelCompletePopup.SetActive(false);
         }
+        if (confettiLayer != null)
+        {
+            foreach (Transform c in confettiLayer) { c.DOKill(); Destroy(c.gameObject); }
+        }
+        HideHudForPopup(false);
 
         if (levelCompleteBackdrop != null)
         {
@@ -600,7 +752,6 @@ public class UiManager : MonoBehaviour
             levelCompleteBackdrop.gameObject.SetActive(false);
         }
     }
-
     public void UpdateLevelText(int levelNumber)
     {
         if (levelText != null) levelText.text = freeFarmMode ? FreeFarmManager.DisplayName : "LEVEL " + levelNumber.ToString();

@@ -72,6 +72,10 @@ public class TutorialManager : MonoBehaviour
             if (originalTextScale == Vector3.zero) originalTextScale = Vector3.one;
             instructionTextObject.SetActive(false);
             AttachGrandpaIcon();
+            // A slimmer banner: it covers less of the farm (the whole UI already scales up on small screens).
+            if (cachedTextComponent != null) { cachedTextComponent.enableAutoSizing = false; cachedTextComponent.fontSize = 27f; }
+            var hl = instructionTextObject.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            if (hl != null) hl.padding = new RectOffset(hl.padding.left, 30, 12, 12);
         }
 
         if (arrowPointer != null)
@@ -338,7 +342,9 @@ public class TutorialManager : MonoBehaviour
     private IEnumerator WelcomeSequenceRoutine()
     {
         currentStep = TutorialStep.Welcome;
-        SetInstructionText("WELCOME, LITTLE FARMER!\nGROW CROPS, SELL THEM AND GROW YOUR FARM.");
+        SetInstructionText(Application.isMobilePlatform
+            ? "WELCOME, LITTLE FARMER!\nDRAG ANYWHERE TO WALK. GROW CROPS AND SELL THEM!"
+            : "WELCOME, LITTLE FARMER! WALK WITH <color=#7EC300>WASD</color>,\nTHE <color=#7EC300>ARROW KEYS</color> OR BY DRAGGING THE MOUSE.");
 
         yield return new WaitForSeconds(2.6f);
 

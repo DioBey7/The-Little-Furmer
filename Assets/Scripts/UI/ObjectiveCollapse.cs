@@ -17,6 +17,7 @@ public class ObjectiveCollapse : MonoBehaviour, IBeginDragHandler, IDragHandler,
     public float swipeDistance = 50f;
 
     private int page;
+    private bool allDoneShown, hadGoals;
     private int lastCount = -1;
     private float rowsHomeX;
     private bool dragging, sliding;
@@ -86,11 +87,21 @@ public class ObjectiveCollapse : MonoBehaviour, IBeginDragHandler, IDragHandler,
         if (n != lastCount)
         {
             // New level (more goals than before): start at the first one. A finished goal: stay put.
-            if (n > lastCount) page = 0;
+            if (n > lastCount) { page = 0; allDoneShown = false; }
+            if (n > 0) hadGoals = true;
             lastCount = n;
         }
         if (n > 0) page = Mathf.Clamp(page, 0, n - 1);
         Apply();
+    }
+
+    // One goal at a time leaves room for a taller card with bigger text.
+    private static void Roomier(Transform row)
+    {
+        var le = row.GetComponent<LayoutElement>();
+        if (le == null || le.preferredHeight >= 80f) return;
+        le.preferredHeight = le.minHeight = 80f;
+        foreach (var t in row.GetComponentsInChildren<TMP_Text>(true)) { t.fontSizeMax = 31f; t.fontSizeMin = 16f; t.lineSpacing = -10f; }
     }
 
     // Goals that are still on the list (a finished one shrinks away before it is removed).
@@ -100,22 +111,38 @@ public class ObjectiveCollapse : MonoBehaviour, IBeginDragHandler, IDragHandler,
         for (int i = 0; i < rows.childCount; i++) if (IsGoal(rows.GetChild(i))) n++;
         return n;
     }
-    private static bool IsGoal(Transform t) => t.localScale.x > 0.98f || !t.gameObject.activeSelf;
+    private static bool IsGoal(Transform t) => t.GetComponent<ObjectiveFinished>() == null;
 
     private void Apply()
     {
         int n = Count(), k = 0;
+        // A goal that was just finished turns green and shrinks away: show it on its own while it does.
+        Transform finishing = null;
+        for (int i = 0; i < rows.childCount; i++)
+        {
+            var c = rows.GetChild(i);
+            if (c.gameObject.activeSelf && !IsGoal(c)) { finishing = c; break; }
+        }
         for (int i = 0; i < rows.childCount; i++)
         {
             var child = rows.GetChild(i);
-            if (!IsGoal(child)) continue; // let a finished goal play its shrink animation
-            bool show = k == page; k++;
+            Roomier(child);
+            if (!IsGoal(child)) { if (child != finishing && child.gameObject.activeSelf) child.gameObject.SetActive(false); continue; }
+            bool show = finishing == null && k == page; k++;
             if (child.gameObject.activeSelf != show) child.gameObject.SetActive(show);
         }
+        if (finishing != null) allDoneShown = false;
         if (headerText != null)
         {
-            string t = n > 1 ? $"OBJECTIVE {page + 1}/{n}" : n == 1 ? "LAST OBJECTIVE" : "OBJECTIVES";
+            string t = finishing != null ? "GOAL DONE!"
+                : n > 1 ? $"OBJECTIVE {page + 1}/{n}" : n == 1 ? "LAST OBJECTIVE" : hadGoals ? "ALL DONE!" : "OBJECTIVES";
             if (headerText.text != t) headerText.text = t;
+            if (n == 0 && finishing == null && hadGoals && !allDoneShown)
+            {
+                allDoneShown = true;
+                header.transform.DOKill(true);
+                header.transform.DOPunchScale(Vector3.one * 0.15f, 0.45f, 6, 0.6f).SetUpdate(true);
+            }
         }
         if (prevButton != null) { prevButton.gameObject.SetActive(n > 1); nextButton.gameObject.SetActive(n > 1); }
         UpdateDots(n);
@@ -192,6 +219,9 @@ public class ObjectiveCollapse : MonoBehaviour, IBeginDragHandler, IDragHandler,
         var c = GetComponentInParent<Canvas>(); return c != null ? Mathf.Max(0.01f, c.rootCanvas.scaleFactor) : 1f;
     }
 }
+
+// Marks a goal row that was just finished (it plays its "done" animation, then is destroyed).
+public class ObjectiveFinished : MonoBehaviour { }
 
 // Forwards swipes on the goal rows to the card.
 public class ObjectiveCollapseRelay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler

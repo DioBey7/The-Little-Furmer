@@ -443,11 +443,11 @@ public class StoryDirector : MonoBehaviour
             rt.localRotation = Quaternion.Euler(0f, 0f, -7f);
             host.StartCoroutine(PlayLater(assets.titleSting, 0.5f, 0.45f));
             yield return DOTween.Sequence().SetUpdate(true)
-                .Append(rt.DOAnchorPosY(140f, 0.6f).SetEase(Ease.OutBounce))
+                .Append(rt.DOAnchorPosY(140f, 0.5f).SetEase(Ease.OutBounce))
                 .Join(rt.DOLocalRotate(new Vector3(0f, 0f, 3f), 0.6f).SetEase(Ease.OutSine))
                 .Append(rt.DOLocalRotate(Vector3.zero, 0.5f).SetEase(Ease.OutElastic))
-                .AppendInterval(0.55f)
-                .Append(rt.DOAnchorPosY(760f, 0.45f).SetEase(Ease.InBack))
+                .AppendInterval(0.3f)
+                .Append(rt.DOAnchorPosY(760f, 0.35f).SetEase(Ease.InBack))
                 .WaitForCompletion();
             Destroy(sign.gameObject);
         }

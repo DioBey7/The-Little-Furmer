@@ -248,7 +248,7 @@ public partial class ProgressionUI : MonoBehaviour
         boardGroup = board.AddComponent<CanvasGroup>();
 
         Image panel = UiKit.Image(board.transform, "Panel", skin.panel, Color.white, true, true);
-        boardPanel = panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(1240f, 930f));
+        boardPanel = panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1240f, 800f));
 
         Image title = UiKit.Image(panel.transform, "TitleBar", skin.titleBar, Color.white, true);
         title.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(520f, 110f));
@@ -258,7 +258,7 @@ public partial class ProgressionUI : MonoBehaviour
         ((RectTransform)close.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -26f), new Vector2(84f, 84f));
 
         // Header line: just how many challenges are done, and a long progress bar beside it.
-        boardCount = UiKit.Text(panel.transform, "Count", "COMPLETED 0 / 12", 36f, UiSkin.Brown, false, TextAlignmentOptions.Left);
+        boardCount = UiKit.Text(panel.transform, "Count", "COMPLETED 0 / 12", 40f, UiSkin.Brown, false, TextAlignmentOptions.Left);
         boardCount.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(52f, -112f), new Vector2(400f, 52f));
         boardBar = MakeBar(panel.transform, "Track", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-54f, -124f), new Vector2(700f, 32f), UiSkin.Leaf);
 
@@ -275,7 +275,7 @@ public partial class ProgressionUI : MonoBehaviour
         content.anchorMin = new Vector2(0f, 1f); content.anchorMax = new Vector2(1f, 1f); content.pivot = new Vector2(0.5f, 1f);
         content.offsetMin = Vector2.zero; content.offsetMax = Vector2.zero;
         var grid = content.gameObject.AddComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(570f, 124f);
+        grid.cellSize = new Vector2(570f, 140f);
         grid.spacing = new Vector2(20f, 16f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 2;
         grid.padding = new RectOffset(0, 0, 4, 4);
@@ -292,7 +292,7 @@ public partial class ProgressionUI : MonoBehaviour
         land.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(28f, 4f), new Vector2(118f, 118f));
         farmTitle = UiKit.Text(card.transform, "Title", "LEVEL 4 · FREE FARM", 48f, UiSkin.Cream, true, TextAlignmentOptions.Left);
         farmTitle.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(166f, 4f), new Vector2(620f, 60f));
-        farmSub = UiKit.Text(card.transform, "Sub", "Buy land and build your own farm, your way.", 28f, UiSkin.Cream, false, TextAlignmentOptions.TopLeft);
+        farmSub = UiKit.Text(card.transform, "Sub", "Buy land and build your own farm, your way.", 32f, UiSkin.Cream, false, TextAlignmentOptions.TopLeft);
         farmSub.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(166f, 2f), new Vector2(640f, 64f));
         farmButton = UiKit.Button(card.transform, "Play", skin.buttonGreen, new Vector2(300f, 116f), "PLAY", 48f, skin.iconPlay, OnFarmButton);
         ((RectTransform)farmButton.transform).Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-26f, 4f), new Vector2(300f, 116f));
@@ -308,14 +308,14 @@ public partial class ProgressionUI : MonoBehaviour
         r.star = UiKit.Image(bg.transform, "Star", skin.iconStar, Color.white, false);
         r.star.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 2f), new Vector2(78f, 78f));
 
-        r.title = UiKit.Text(bg.transform, "Title", c.title.ToUpperInvariant(), 32f, UiSkin.Brown, false, TextAlignmentOptions.Left);
-        r.title.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(106f, -10f), new Vector2(260f, 40f));
-        r.desc = UiKit.Text(bg.transform, "Desc", c.description, 24f, UiSkin.Muted, false, TextAlignmentOptions.Left);
-        r.desc.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(106f, -48f), new Vector2(270f, 32f));
+        r.title = UiKit.Text(bg.transform, "Title", c.title.ToUpperInvariant(), 36f, UiSkin.Brown, false, TextAlignmentOptions.Left);
+        r.title.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(102f, -10f), new Vector2(276f, 44f));
+        r.desc = UiKit.Text(bg.transform, "Desc", c.description, 29f, UiSkin.Muted, false, TextAlignmentOptions.Left);
+        r.desc.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(102f, -54f), new Vector2(276f, 36f));
 
-        r.fill = MakeBar(bg.transform, "Track", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(106f, 14f), new Vector2(150f, 26f), UiSkin.Leaf);
-        r.count = UiKit.Text(bg.transform, "Count", "0/0", 22f, UiSkin.Muted, false, TextAlignmentOptions.Left);
-        r.count.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(264f, 10f), new Vector2(118f, 32f));
+        r.fill = MakeBar(bg.transform, "Track", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(102f, 16f), new Vector2(140f, 26f), UiSkin.Leaf);
+        r.count = UiKit.Text(bg.transform, "Count", "0/0", 27f, UiSkin.Muted, false, TextAlignmentOptions.Left);
+        r.count.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(252f, 12f), new Vector2(130f, 34f));
 
         // Reward: price pill, claim button, or done mark.
         Image pill = UiKit.Image(bg.transform, "Reward", skin.titleBar, Color.white, true);
@@ -414,6 +414,10 @@ public partial class ProgressionUI : MonoBehaviour
         if (board.activeSelf) return;
         RefreshBoard();
         UiSkin.Play(skin.sfxOpen);
+        // Narrow canvases (small browser frames draw the UI bigger): slide the board right so the
+        // GOALS button on the left never covers it.
+        if (boardPanel != null && canvasRoot != null)
+            boardPanel.anchoredPosition = new Vector2(Mathf.Max(0f, 250f + boardPanel.rect.width * 0.5f - canvasRoot.rect.width * 0.5f), boardPanel.anchoredPosition.y);
         board.SetActive(true);
         board.transform.SetAsLastSibling();
         if (trophyRoot != null) trophyRoot.SetAsLastSibling(); // GOALS stays visible above the dimmed backdrop
@@ -465,15 +469,15 @@ public partial class ProgressionUI : MonoBehaviour
     {
         Image bg = UiKit.Image(canvasRoot, "ProgressToast", skin.titleBar, Color.white, true);
         // Small and short: it slides in under the level bar and gets out of the way.
-        toast = bg.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -186f), new Vector2(520f, 84f));
+        toast = bg.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -200f), new Vector2(620f, 92f));
         toastGroup = bg.gameObject.AddComponent<CanvasGroup>();
         toastGroup.blocksRaycasts = false;
         toastIcon = UiKit.Image(bg.transform, "Icon", skin.iconStar, Color.white, false);
         toastIcon.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 2f), new Vector2(60f, 60f));
-        toastTitle = UiKit.Text(bg.transform, "Title", "", 28f, UiSkin.Gold, true, TextAlignmentOptions.Left);
-        toastTitle.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(88f, -8f), new Vector2(416f, 34f));
-        toastBody = UiKit.Text(bg.transform, "Body", "", 21f, UiSkin.Cream, false, TextAlignmentOptions.TopLeft);
-        toastBody.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(88f, -42f), new Vector2(416f, 34f));
+        toastTitle = UiKit.Text(bg.transform, "Title", "", 32f, UiSkin.Gold, true, TextAlignmentOptions.Left);
+        toastTitle.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(92f, -8f), new Vector2(500f, 38f));
+        toastBody = UiKit.Text(bg.transform, "Body", "", 27f, UiSkin.Cream, false, TextAlignmentOptions.TopLeft);
+        toastBody.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(92f, -46f), new Vector2(500f, 36f));
         bg.gameObject.SetActive(false);
     }
 
@@ -496,7 +500,7 @@ public partial class ProgressionUI : MonoBehaviour
         // Never cover the challenges board.
         if (board != null && board.activeSelf) toast.SetSiblingIndex(board.transform.GetSiblingIndex());
         // Below the build hint when it is showing.
-        float y = hint != null && hint.gameObject.activeSelf ? -238f : -186f;
+        float y = hint != null && hint.gameObject.activeSelf ? -262f : -206f; // below the cash and level pills
         toast.DOKill();
         toastGroup.DOKill();
         toast.localScale = Vector3.one;

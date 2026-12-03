@@ -94,7 +94,11 @@ public class FactoryArea : MonoBehaviour
         {
             if (requiredIngredients[i].itemType == type)
             {
-                int totalExpected = currentDeposited[type] + incomingItems[type];
+                // The dictionaries are filled in Start; a player standing on the pad the frame a
+                // level loads can reach this first.
+                currentDeposited.TryGetValue(type, out int deposited);
+                incomingItems.TryGetValue(type, out int incoming);
+                int totalExpected = deposited + incoming;
                 if (totalExpected < requiredIngredients[i].requiredAmount) return true;
             }
         }

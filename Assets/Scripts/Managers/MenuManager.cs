@@ -59,19 +59,69 @@ public class MenuManager : MonoBehaviour
     public RectTransform menuTitle;
     public RectTransform[] menuButtons;
 
+    /// <summary>Horizontal anchor of the title and button column in landscape.</summary>
+    public const float MenuColumnX = 0.69f;
+
+    /// <summary>
+    /// One look for every main-menu button: same width, height and label size, stacked with the
+    /// same gap, on a card that has the same margin on all four sides.
+    /// </summary>
+    public static void LayoutMenuButtons(RectTransform[] buttons)
+    {
+        if (buttons == null || buttons.Length == 0 || buttons[0] == null) return;
+        const float W = 470f, H = 118f, Gap = 20f, Pad = 26f, Font = 52f;
+        var column = (RectTransform)buttons[0].parent;
+        var vlg = column.GetComponent<VerticalLayoutGroup>();
+        if (vlg != null) { vlg.spacing = Gap; vlg.childAlignment = TextAnchor.MiddleCenter; }
+        foreach (var b in buttons)
+        {
+            if (b == null) continue;
+            b.sizeDelta = new Vector2(W, H);
+            var le = b.GetComponent<LayoutElement>();
+            if (le != null) { le.preferredWidth = W; le.preferredHeight = H; le.minHeight = H; }
+            foreach (var t in b.GetComponentsInChildren<TMPro.TMP_Text>(true))
+            {
+                t.enableAutoSizing = false; t.fontSize = Font; t.enableWordWrapping = false;
+                t.alignment = TMPro.TextAlignmentOptions.Center;
+            }
+            var icon = b.Find("Icon") as RectTransform;
+            if (icon != null) icon.sizeDelta = new Vector2(66f, 66f);
+        }
+        LayoutRebuilder.ForceRebuildLayoutImmediate(column);
+
+        if (column.Find("MenuCard") is RectTransform card)
+        {
+            float top = float.MinValue, bottom = float.MaxValue;
+            foreach (var b in buttons)
+            {
+                if (b == null) continue;
+                top = Mathf.Max(top, b.anchoredPosition.y + H * (1f - b.pivot.y));
+                bottom = Mathf.Min(bottom, b.anchoredPosition.y - H * b.pivot.y);
+            }
+            card.anchoredPosition = new Vector2(card.anchoredPosition.x, (top + bottom) * 0.5f);
+            card.sizeDelta = new Vector2(W + Pad * 2f, top - bottom + Pad * 2f);
+        }
+    }
+
     private void ApplyMenuLayout()
     {
         // The showcase camera keeps the farmer in the middle of the screen,
         // so the title sits above the farmer and the buttons below.
+        // Landscape (itch.io): the farmer stands on the left third, the title and buttons form a
+        // column on the right so nothing covers the character. Portrait keeps the centred stack.
+        bool wide = Screen.width > Screen.height;
+        float x = wide ? MenuColumnX : 0.5f;
+        if (showcase != null) showcase.SideOffset = wide ? 1.45f : 0f;
         if (menuTitle != null)
         {
-            menuTitle.anchorMin = menuTitle.anchorMax = new Vector2(0.5f, 0.85f);
+            menuTitle.anchorMin = menuTitle.anchorMax = new Vector2(x, wide ? 0.78f : 0.85f);
             menuTitle.anchoredPosition = Vector2.zero;
         }
         if (menuButtons != null && menuButtons.Length > 0 && menuButtons[0] != null && menuButtons[0].parent is RectTransform column)
         {
-            column.anchorMin = column.anchorMax = new Vector2(0.5f, 0.24f);
+            column.anchorMin = column.anchorMax = new Vector2(x, wide ? 0.34f : 0.24f);
             column.anchoredPosition = Vector2.zero;
+            LayoutMenuButtons(menuButtons);
         }
     }
 
@@ -249,6 +299,8 @@ public class MenuManager : MonoBehaviour
         if (menuButtons == null || menuButtons.Length == 0 || menuButtons[0] == null) return;
         Transform column = menuButtons[0].parent;
         if (column != null) column.gameObject.SetActive(visible);
+        // The settings card sits where the title would show through behind it.
+        if (menuTitle != null) menuTitle.gameObject.SetActive(visible);
     }
 
     private void SetMusicVolume(float sliderValue)

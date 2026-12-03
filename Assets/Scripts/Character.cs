@@ -127,6 +127,23 @@ public class Character : MonoBehaviour
 
     private void GetInput()
     {
+        // Keyboard (WASD / arrow keys) for players on a computer. The camera looks straight down
+        // the +Z axis, so screen up is world forward.
+        Vector2 keys = KeyboardMove();
+        if (keys.sqrMagnitude > 0.01f && !Input.GetMouseButton(0))
+        {
+            isMoving = true;
+            usingKeys = true;
+            moveDirection = new Vector3(keys.x, 0f, keys.y).normalized;
+            return;
+        }
+        if (usingKeys)
+        {
+            usingKeys = false;
+            isMoving = false;
+            moveDirection = Vector3.zero;
+        }
+
         if (Input.GetMouseButtonDown(0))
         {
             // A tap on a HUD button should press the button, not walk the farmer.
@@ -161,6 +178,21 @@ public class Character : MonoBehaviour
         }
     }
 
+    private bool usingKeys;
+
+    private static Vector2 KeyboardMove()
+    {
+        // Typing a farm name must not walk the farmer.
+        EventSystem es = EventSystem.current;
+        if (es != null && es.currentSelectedGameObject != null && es.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null) return Vector2.zero;
+        float x = 0f, y = 0f;
+        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) x -= 1f;
+        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) x += 1f;
+        if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) y -= 1f;
+        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) y += 1f;
+        return new Vector2(x, y);
+    }
+
     private static bool IsPointerOverUi()
     {
         EventSystem es = EventSystem.current;
@@ -171,6 +203,7 @@ public class Character : MonoBehaviour
 
     private void OnDisable()
     {
+        usingKeys = false;
         isMoving = false;
         inputStartedOnUi = false;
         moveDirection = Vector3.zero;

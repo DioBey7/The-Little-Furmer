@@ -147,15 +147,23 @@ public class WebUiPolish : MonoBehaviour
             var gear = FindDeep(UiManager.Instance.transform, "OptionsButton") as RectTransform;
             if (gear != null)
             {
-                // Left of the leftmost top-right button (gear, gift box).
-                float left = gear.anchoredPosition.x - gear.rect.width;
+                // Top-right row, right to left: gear, fullscreen, gift box.
+                const float Gap = 12f;
+                float left = gear.anchoredPosition.x - gear.rect.width * gear.pivot.x;
+                // A copy of the gear button (same green chunky square, size, icon size and press
+                // feel), so the two read as a matching pair.
+                RectTransform copy = CloneButton(gear, out hudFullscreen);
+                copy.anchoredPosition = new Vector2(left - Gap - copy.rect.width * (1f - copy.pivot.x), gear.anchoredPosition.y);
+                // The gift box was placed from the left edge of a 1920-wide screen, so it ended up
+                // under the new button on wide frames and off screen on small ones (the canvas is
+                // narrower there): pin it to the right edge, next in the row.
                 var gift = FindDeep(UiManager.Instance.transform, "RewardButton") as RectTransform;
-                if (gift != null && gift.gameObject.activeInHierarchy && gift.anchorMin == gear.anchorMin)
-                    left = Mathf.Min(left, gift.anchoredPosition.x - gift.rect.width * gift.pivot.x);
-                float size = 84f;
-                hudFullscreen = MakeButton(gear.parent, skin, size, skin.buttonGreenSquare);
-                ((RectTransform)hudFullscreen.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f),
-                    new Vector2(left - 12f, gear.anchoredPosition.y - (gear.rect.height - size) * (1f - gear.pivot.y)), new Vector2(size, size));
+                if (gift != null && gift.parent == gear.parent)
+                {
+                    float giftRight = left - Gap - copy.rect.width - Gap;
+                    gift.anchorMin = gift.anchorMax = gear.anchorMin;
+                    gift.anchoredPosition = new Vector2(giftRight - gift.rect.width * (1f - gift.pivot.x), gear.anchoredPosition.y);
+                }
             }
         }
 
@@ -174,7 +182,10 @@ public class WebUiPolish : MonoBehaviour
     private RectTransform menuSupport;
     private MenuManager menuManager;
 
-    // Keeps the menu fullscreen button just left of SUPPORT (or in the corner when SUPPORT is hidden).
+    // Main menu corner row: [fullscreen][SUPPORT] in the top-left corner, over the sky. The title
+    // and the button card fill the right side of a landscape frame, so a bottom-right row ran into
+    // the card on smaller or less wide browser frames.
+    private const float CornerMargin = 30f, RowGap = 16f;
     private void Update()
     {
         if (menuFullscreen == null) return;
@@ -183,11 +194,36 @@ public class WebUiPolish : MonoBehaviour
         var menu = menuManager != null ? menuManager : (menuManager = FindObjectOfType<MenuManager>());
         bool optionsOpen = menu != null && menu.optionsPanel != null && menu.optionsPanel.gameObject.activeSelf;
         if (menuFullscreen.gameObject.activeSelf == optionsOpen) menuFullscreen.gameObject.SetActive(!optionsOpen);
-        bool support = menuSupport != null && menuSupport.gameObject.activeSelf;
-        float x = support ? menuSupport.anchoredPosition.x - menuSupport.rect.width - 16f : -36f;
-        Vector2 want = new Vector2(x, 36f);
-        if (rt.anchorMin != new Vector2(1f, 0f) || rt.anchoredPosition != want)
-            rt.Place(new Vector2(1f, 0f), new Vector2(1f, 0f), want, new Vector2(104f, 104f));
+
+        var corner = new Vector2(0f, 1f);
+        Vector2 want = new Vector2(CornerMargin, -CornerMargin);
+        if (rt.anchorMin != corner || rt.anchoredPosition != want)
+            rt.Place(corner, corner, want, new Vector2(104f, 104f));
+        if (menuSupport != null)
+        {
+            Vector2 supportPos = new Vector2(CornerMargin + 104f + RowGap, -CornerMargin);
+            if (menuSupport.anchorMin != corner || menuSupport.anchoredPosition != supportPos)
+                menuSupport.Place(corner, corner, supportPos, menuSupport.sizeDelta);
+        }
+    }
+
+    // Copies a scene button (with its holder), clears what it did and gives it the fullscreen icon.
+    private RectTransform CloneButton(RectTransform source, out Button button)
+    {
+        var copy = (RectTransform)Instantiate(source.gameObject, source.parent).transform;
+        copy.name = "FullscreenButton";
+        copy.SetSiblingIndex(source.GetSiblingIndex());
+        button = null;
+        foreach (var b in copy.GetComponentsInChildren<Button>(true))
+        {
+            b.onClick = new Button.ButtonClickedEvent();
+            if (button == null) button = b;
+        }
+        if (button == null) button = copy.gameObject.AddComponent<Button>();
+        foreach (var img in copy.GetComponentsInChildren<Image>(true))
+            if (img.name == "Icon") img.sprite = fullscreenIcon;
+        button.gameObject.AddComponent<FullscreenToggle>();
+        return copy;
     }
 
     private Button MakeButton(Transform parent, UiSkin skin, float size, Sprite sprite)

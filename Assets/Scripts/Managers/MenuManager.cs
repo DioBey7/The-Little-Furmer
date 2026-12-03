@@ -62,6 +62,9 @@ public class MenuManager : MonoBehaviour
     /// <summary>Horizontal anchor of the title and button column in landscape.</summary>
     public const float MenuColumnX = 0.69f;
 
+    /// <summary>Size of the game title on the main menu (1 = as laid out in the scene).</summary>
+    public const float TitleScale = 1.25f;
+
     /// <summary>
     /// One look for every main-menu button: same width, height and label size, stacked with the
     /// same gap, on a card that has the same margin on all four sides.
@@ -116,6 +119,7 @@ public class MenuManager : MonoBehaviour
         {
             menuTitle.anchorMin = menuTitle.anchorMax = new Vector2(x, wide ? 0.78f : 0.85f);
             menuTitle.anchoredPosition = Vector2.zero;
+            menuTitle.localScale = Vector3.one * TitleScale;
         }
         if (menuButtons != null && menuButtons.Length > 0 && menuButtons[0] != null && menuButtons[0].parent is RectTransform column)
         {
@@ -132,10 +136,10 @@ public class MenuManager : MonoBehaviour
             Vector2 home = menuTitle.anchoredPosition;
             menuTitle.DOKill();
             menuTitle.anchoredPosition = home + new Vector2(0f, 260f);
-            menuTitle.localScale = Vector3.one * 0.85f;
+            menuTitle.localScale = Vector3.one * (0.85f * TitleScale);
             DOTween.Sequence().SetUpdate(true).SetTarget(menuTitle)
                 .Append(menuTitle.DOAnchorPos(home, 0.7f).SetEase(Ease.OutBounce))
-                .Join(menuTitle.DOScale(1f, 0.7f).SetEase(Ease.OutBack))
+                .Join(menuTitle.DOScale(TitleScale, 0.7f).SetEase(Ease.OutBack))
                 .AppendCallback(() =>
                 {
                     // Gentle idle bob so the menu doesn't feel frozen.

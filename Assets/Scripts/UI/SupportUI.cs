@@ -140,11 +140,13 @@ public class SupportUI : MonoBehaviour
         title = UiKit.Text(bar.transform, "Text", "SUPPORT THE GAME", 52f, UiSkin.Cream, true);
         title.rectTransform.Stretch(18, 18, 8, 14);
 
-        Button close = UiKit.Button(p.transform, "Close", skin.buttonRedSquare, new Vector2(84f, 84f), null, 0, skin.iconCross, Close);
-        ((RectTransform)close.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -24f), new Vector2(84f, 84f));
+        // The cross sits in the cream band right of the title bar, clear of the panel edge and of
+        // the text card below it.
+        Button close = UiKit.Button(p.transform, "Close", skin.buttonRedSquare, new Vector2(76f, 76f), null, 0, skin.iconCross, Close);
+        ((RectTransform)close.transform).Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -22f), new Vector2(76f, 76f));
 
         Image inner = UiKit.Image(p.transform, "Card", skin.panelInner, Color.white, true);
-        inner.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(790f, 300f));
+        inner.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(790f, 288f));
         icon = UiKit.Image(inner.transform, "Heart", heart != null ? heart : skin.iconGift, Color.white, false);
         icon.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(26f, 4f), new Vector2(150f, 150f));
         icon.transform.DOScale(1.07f, 0.9f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true);
@@ -168,7 +170,8 @@ public class SupportUI : MonoBehaviour
 
     private void BuildEntryButtons()
     {
-        // Main menu: a small gold button in the bottom-right corner, out of the way of PLAY.
+        // Main menu: a small gold button in a corner, out of the way of PLAY (WebUiPolish moves it
+        // to the top-left, beside the fullscreen button, on desktop).
         if (menu != null && menu.mainMenuPanel != null)
         {
             menuButton = UiKit.Button(menu.mainMenuPanel.transform, "SupportButton", skin.buttonYellow, new Vector2(300f, 104f), "SUPPORT", 40f, heart, Open);

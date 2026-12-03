@@ -10,10 +10,10 @@ using UnityEngine.UI;
 public static class GameLinks
 {
     /// <summary>
-    /// The game's itch.io page, e.g. "https://yourname.itch.io/the-little-furmer".
+    /// Where TIP ON ITCH.IO / SUPPORT lead: Beyza's itch.io page (the game is set to Donate there).
     /// While it is empty the Support buttons stay hidden, so a build never shows a dead link.
     /// </summary>
-    public static string ItchPage = "";
+    public static string ItchPage = "https://diobey7.itch.io/";
 
     public static bool HasItchPage => !string.IsNullOrEmpty(ItchPage) && ItchPage.StartsWith("https://");
 }
